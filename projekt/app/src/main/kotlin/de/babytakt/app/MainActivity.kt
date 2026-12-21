@@ -31,6 +31,7 @@ class MainActivity : Activity() {
     private lateinit var rahmen: FrameLayout
     @Volatile private var bereit = false
     private var ausUpdate = false
+    private var fotoId = ""
     @Volatile private var updateWartet = false
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -106,8 +107,14 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        offen = this
         if (bereit) web.evaluateJavascript("babyResume()", null)
         updateSuchen(false)
+    }
+
+    override fun onPause() {
+        offen = null
+        super.onPause()
     }
 
     override fun onDestroy() {
@@ -128,6 +135,21 @@ class MainActivity : Activity() {
     @Deprecated("Einfacher Weg ohne Zusatzbibliothek")
     override fun onActivityResult(code: Int, ergebnis: Int, daten: Intent?) {
         val uri = daten?.data
+        if (code == 8 && ergebnis == RESULT_OK && uri != null) {
+            val id = fotoId
+            Thread {
+                val ok = Fotos.speichern(applicationContext, uri, id)
+                runOnUiThread { if (!isDestroyed) web.evaluateJavascript("babyFoto(" + JSONObject.quote(id) + "," + ok + ")", null) }
+            }.start()
+            return
+        }
+        if (code == 9 && ergebnis == RESULT_OK && uri != null) {
+            val json = try { File(filesDir, "daten.json").readText() } catch (e: Exception) { "" }
+            Sicherung.ortSetzen(applicationContext, uri, json) { ok ->
+                runOnUiThread { if (!isDestroyed) web.evaluateJavascript("babySicher(" + ok + ")", null) }
+            }
+            return
+        }
         if (code != 7 || ergebnis != RESULT_OK || uri == null) return
         val text = try {
             contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) } ?: ""
@@ -135,7 +157,15 @@ class MainActivity : Activity() {
         web.evaluateJavascript("babyImport(" + JSONObject.quote(text) + ")", null)
     }
 
-    private companion object { const val START = "file:///android_asset/index.html" }
+    fun auffrischen() {
+        runOnUiThread { if (bereit) web.evaluateJavascript("babyResume()", null) }
+    }
+
+    companion object {
+        private const val START = "file:///android_asset/index.html"
+        /** Nur gesetzt, solange die App im Vordergrund ist */
+        @Volatile var offen: MainActivity? = null
+    }
 
     inner class Bruecke {
         private val datei = File(filesDir, "daten.json")
@@ -151,6 +181,33 @@ class MainActivity : Activity() {
             if (datei.exists()) datei.copyTo(alt, true)
             neu.renameTo(datei)
         } catch (e: Exception) { false }
+
+        @JavascriptInterface fun gaben(): String = Erinnerung.gaben(applicationContext)
+        @JavascriptInterface fun gabenWeg(bis: String) = Erinnerung.gabenWeg(applicationContext, bis.toLongOrNull() ?: 0L)
+        @JavascriptInterface fun widget(j: String) = Widget.daten(applicationContext, j)
+        @JavascriptInterface fun widgetAnlegen(): Boolean = Widget.anlegen(applicationContext)
+        @JavascriptInterface fun autoSichern(j: String) = Sicherung.taeglich(applicationContext, j)
+        @JavascriptInterface fun sicherStand(): String = Sicherung.stand(applicationContext)
+        @JavascriptInterface fun sicherOrtWeg() = Sicherung.ortVergessen(applicationContext)
+        @JavascriptInterface fun foto(id: String, klein: Boolean): String = Fotos.holen(applicationContext, id, klein)
+        @JavascriptInterface fun fotosAufraeumen(j: String) = Fotos.aufraeumen(applicationContext, j)
+
+        @JavascriptInterface fun fotoWaehlen(id: String) {
+            runOnUiThread {
+                fotoId = id
+                val i = if (Build.VERSION.SDK_INT >= 33) Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*")
+                else Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*")
+                @Suppress("DEPRECATION")
+                startActivityForResult(i, 8)
+            }
+        }
+
+        @JavascriptInterface fun sicherOrt() {
+            runOnUiThread {
+                @Suppress("DEPRECATION")
+                startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json").putExtra(Intent.EXTRA_TITLE, "JustBaby-Sicherung.json"), 9)
+            }
+        }
 
         @JavascriptInterface fun updateSuchen() = this@MainActivity.updateSuchen(true)
         @JavascriptInterface fun planen(j: String) = Erinnerung.planen(applicationContext, j)

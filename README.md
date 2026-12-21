@@ -6,7 +6,7 @@ Baby-App für Schlaf, Essen, Windeln, Medikamente und Tipps nach Alter.
 - `justbaby.update`: unterschriebene Oberfläche, die sich die Handy-App selbst holt
 - `projekt/`: Quellcode der Android-App
 
-Alle Einträge bleiben auf dem Gerät. Die Tipps ersetzen keinen ärztlichen Rat.
+Alle Einträge bleiben auf dem Gerät, außer man wählt selbst einen anderen Ort für Sicherungen. Die Tipps ersetzen keinen ärztlichen Rat.
 
 ## Neue Version veröffentlichen
 

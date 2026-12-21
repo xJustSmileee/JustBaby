@@ -17,7 +17,7 @@ import java.security.cert.CertificateFactory
  * Angenommen wird nur, was mit demselben Schlüssel unterschrieben ist wie die installierte APK.
  */
 object Update {
-    private const val NATIV = 1
+    private const val NATIV = 2
     private const val STUNDE = 3600000L
     private const val MAX = 3000000
     private fun datei(c: Context) = File(c.filesDir, "oberflaeche.update")

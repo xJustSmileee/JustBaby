@@ -18,6 +18,10 @@ const PFAD = {
  herz:'<path d="M12 20s-8-5-8-11a4.500 4.500 0 0 1 8-2.800A4.500 4.500 0 0 1 20 9c0 6-8 11-8 11z"/>',
  waage:'<path d="M4 20V9l8-5 8 5v11zM8 16a4 4 0 0 1 8 0zM12 16l1.500-2.500"/>',
  loeffel:'<path d="M12 12v9M12 12c-2.500 0-4-2-4-4.500S9.500 3 12 3s4 2 4 4.500S14.500 12 12 12z"/>',
+ kacheln:'<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>',
+ links:'<path d="M15 5l-7 7 7 7"/>',
+ liste:'<path d="M4 6l1.500 1.500L8 5M4 12l1.500 1.500L8 11M4 18l1.500 1.500L8 17M12 6h8M12 12h8M12 18h8"/>',
+ zahn:'<path d="M7 3c-3 0-4 2.500-3.500 5.500S5 13 5.500 16 6.500 21 8 21s1.500-6 4-6 2.500 6 4 6 2-2 2.500-5 1.500-4.500 2-7.500S20 3 17 3s-3 1-5 1-2-1-5-1z"/>',
  stift:'<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>',
  thermo:'<path d="M14 14V5a2 2 0 0 0-4 0v9a4 4 0 1 0 4 0zM12 9v8"/>',
  plus:'<path d="M12 5v14M5 12h14"/>', haken:'<path d="M5 13l4 4L19 7"/>'
@@ -26,9 +30,9 @@ const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${PFAD[n]
 
 /* ---------- Daten ---------- */
 // Das gewählte Kind liegt direkt in D (gleiches Format wie früher), weitere Kinder in D.andere.
-const FELDER = ['kid', 'baby', 'still', 'ev', 'meds', 'done', 'abst', 'mess', 'notiz', 'male', 'kost'];
-const KIND = () => ({kid:neuId(), baby:null, still:null, ev:[], meds:[], done:{}, abst:{essen:0, windel:0}, mess:[], notiz:[], male:[], kost:[]});
-const LEER = () => ({v:1, ...KIND(), andere:[], cfg:{essen:0, windel:0, rS:true, rE:true, rW:true, rM:true, still:true, ruhe:true, von:'21:00', bis:'06:00', thema:'auto'}});
+const FELDER = ['kid', 'baby', 'still', 'ev', 'meds', 'done', 'abst', 'mess', 'notiz', 'male', 'kost', 'term', 'zahn'];
+const KIND = () => ({kid:neuId(), baby:null, still:null, ev:[], meds:[], done:{}, abst:{essen:0, windel:0}, mess:[], notiz:[], male:[], kost:[], term:[], zahn:{}});
+const LEER = () => ({v:1, ...KIND(), andere:[], listen:startListen(), milch:[], ich:{ev:[], meds:[], wasser:{tag:'', n:0}, stim:{}}, cfg:{essen:0, windel:0, rS:true, rE:true, rW:true, rM:true, still:true, ruhe:true, widget:true, auto:true, von:'21:00', bis:'06:00', thema:'auto'}});
 const nurKind = o => Object.fromEntries(FELDER.map(f => [f, o[f]]));
 const istZeit = s => /^([01]\d|2[0-3]):[0-5]\d$/.test(s), istTag = s => /^\d{4}-\d\d-\d\d$/.test(s);
 function normKind(o) {
@@ -46,7 +50,9 @@ function normKind(o) {
   for (const f of ['essen', 'windel']) if (zahl(ab[f]) && ab[f] > 0) l.abst[f] = ab[f];
   l.mess = liste(o.mess, e => e.kg > 0 || e.cm > 0 || e.ku > 0, e => ({kg:+e.kg || 0, cm:+e.cm || 0, ku:+e.ku || 0}));
   l.notiz = liste(o.notiz, e => e.n, e => ({n:txt(e.n, 1000), ok:!!e.ok}));
-  l.male = liste(o.male, e => e.n, e => ({n:txt(e.n, 80)}));
+  l.male = liste(o.male, e => e.n, e => ({n:txt(e.n, 80), f:/^[a-z0-9]{4,30}$/.test(e.f || '') ? e.f : ''}));
+  l.term = liste(o.term, e => e.n, e => ({n:txt(e.n, 60), ort:txt(e.ort, 100), vor:VOR[e.vor] ? e.vor : 'b'}));
+  for (const [z, t] of Object.entries(o.zahn || {})) if (ALLE_Z.includes(z) && zahl(t)) l.zahn[z] = t;
   l.kost = liste(o.kost, e => e.n, e => ({n:txt(e.n, 60), v:VERTR[e.v] ? e.v : 'g', txt:txt(e.txt, 300)}));
   return l;
 }
@@ -54,6 +60,7 @@ function normal(o) {
   const k = normKind(o); if (!k) return null;
   const l = {...LEER(), ...k};
   l.andere = (Array.isArray(o.andere) ? o.andere : []).map(normKind).filter(x => x && x.baby && x.kid !== l.kid);
+  normMehr(l, o);
   if (o.cfg) for (const f in l.cfg) if (typeof o.cfg[f] === typeof l.cfg[f]) l.cfg[f] = o.cfg[f];
   return l;
 }
@@ -67,12 +74,15 @@ let D = laden();
 function speichern() {
   D.ev.sort((x, y) => y.a - x.a);
   for (const f of ['mess', 'male', 'kost', 'notiz']) D[f].sort((x, y) => y.a - x.a);
+  D.ich.ev.sort((x, y) => y.a - x.a);
   const j = JSON.stringify(D);
   let ok = true;
   try { localStorage.setItem('babytakt', j); } catch (e) { ok = !!N; }
   if (N && !N.speichern(j)) ok = false;
   if (!ok) melden('Speichern hat nicht geklappt. Ist der Speicher voll?');
+  if (ok && D.baby && D.cfg.auto && kann('autoSichern')) N.autoSichern(j);
   planen(); zeigen();
+  return ok;
 }
 
 /* ---------- Zeit ---------- */
@@ -166,7 +176,7 @@ function slots(m, tag) {
   if (m.art !== 'fest' || n < 0 || n % m.alle || (m.ende && tag > vonIso(m.ende))) return [];
   return m.zeiten.map(z => slotZeit(tag, z)).sort((a, b) => a - b);
 }
-const slotEv = (m, t) => D.ev.find(e => e.t === 'm' && e.m === m.id && e.slot === slotId(t));
+const slotEv = (m, t) => evVon(m).find(e => e.t === 'm' && e.m === m.id && e.slot === slotId(t));
 // offene = nicht abgehakte Gaben der letzten 12 Stunden und heute
 function offene(m) {
   const j = Date.now(), h = tagVon(j);
@@ -178,7 +188,7 @@ function naechsteGabe(m) {
   for (let i = 1; i <= m.alle + 400; i++) { const s = slots(m, plusTage(h, i)).filter(t => !slotEv(m, t)); if (s.length) return s[0]; if (m.ende && plusTage(h, i) > vonIso(m.ende)) break; }
   return null;
 }
-const gaben = m => D.ev.filter(e => e.t === 'm' && e.m === m.id && !e.aus);
+const gaben = m => evVon(m).filter(e => e.t === 'm' && e.m === m.id && !e.aus);
 function bedarfAb(m) {
   const g = gaben(m); if (!g.length) return 0;
   let ab = g[0].a + m.abstand * STD;
@@ -206,7 +216,13 @@ function planKind() {
   if (c.rS && n.schlaf && !still(n.schlaf - 10 * MIN)) dazu('schlaf', n.schlaf - 10 * MIN, `${name} wird bald müde`, `Nächster Schlaf ungefähr um ${uhr(n.schlaf)} Uhr.`);
   if (c.rE && n.essen) dazu('essen', n.essen, `Zeit zum Essen für ${name}`, `Letzte Mahlzeit um ${uhr((D.still || letzte('e')).a)} Uhr.`);
   if (c.rW && n.windel && !still(n.windel)) dazu('windel', n.windel, 'Windel prüfen', `Zuletzt gewechselt um ${uhr(letzte('w').a)} Uhr.`);
-  if (c.rM) for (const m of D.meds) {
+  l.push(...terminPlan());
+  if (c.rM) medPlan(D.meds, l);
+  return l;
+}
+function medPlan(meds, l) {
+  const j = Date.now();
+  for (const m of meds) {
     if (m.art === 'bedarf') { const ab = bedarfAb(m); if (ab > j) l.push({id:'med-' + m.id, tag:'med-' + m.id, at:ab, title:`${m.name} wäre wieder möglich`, body:'Nur geben, wenn es noch nötig ist.', ch:'med', rep:0, until:0}); continue; }
     const until = m.ende ? plusTage(vonIso(m.ende), 1) : 0, h = tagVon(j);
     m.zeiten.forEach((z, i) => {
@@ -214,24 +230,25 @@ function planKind() {
       for (let k = -1; k <= m.alle + 1; k++) { const tag = plusTage(h, k); if (slots(m, tag).length) { const t = slotZeit(tag, z); if (!slotEv(m, t) && t >= m.neu) kand.push(t); } }
       if (!kand.length && vonIso(m.start) > h) kand.push(slotZeit(vonIso(m.start), z));
       const a = kand.find(t => t > j), b = kand.find(t => t + 30 * MIN > j), text = (m.dosis ? m.dosis + ', ' : '') + `geplant um ${z} Uhr`;
-      if (a) l.push({id:`med-${m.id}-${i}`, tag:'med-' + m.id, at:a, title:`${m.name} geben`, body:text, ch:'med', rep:m.alle, until});
-      if (b) l.push({id:`med-${m.id}-${i}-n`, tag:'med-' + m.id, at:b + 30 * MIN, title:`${m.name} noch nicht abgehakt`, body:text + '. Schon gegeben?', ch:'med', rep:m.alle, until});
+      if (a) l.push({id:`med-${m.id}-${i}`, tag:'med-' + m.id, at:a, title:`${m.name} ${m.ich ? 'nehmen' : 'geben'}`, body:text, ch:'med', rep:m.alle, until, m:m.id, name:m.name, sv:0});
+      if (b) l.push({id:`med-${m.id}-${i}-n`, tag:'med-' + m.id, at:b + 30 * MIN, title:`${m.name} noch nicht abgehakt`, body:text + (m.ich ? '. Schon genommen?' : '. Schon gegeben?'), ch:'med', rep:m.alle, until, m:m.id, name:m.name, sv:30 * MIN});
     });
   }
   return l;
 }
 // Rechnet kurz mit den Daten eines anderen Kindes
-function mitKind(k, fn) { const alt = D; D = {...k, andere:alt.andere, cfg:alt.cfg}; try { return fn(); } finally { D = alt; } }
+function mitKind(k, fn) { const alt = D; D = {...alt, ...k}; try { return fn(); } finally { D = alt; } }
 function plan() {
-  const eins = () => planKind().map(x => ({...x, id:x.id + '-' + D.kid, tag:x.tag + '-' + D.kid, title: D.andere.length && !x.title.includes(D.baby.name) ? D.baby.name + ': ' + x.title : x.title}));
-  return [...eins(), ...D.andere.flatMap(k => mitKind(k, eins))];
+  const eins = () => planKind().map(x => ({...x, wer:D.kid, id:x.id + '-' + D.kid, tag:x.tag + '-' + D.kid, title: D.andere.length && !x.title.includes(D.baby.name) ? D.baby.name + ': ' + x.title : x.title}));
+  const ich = []; if (D.baby && D.cfg.rM) medPlan(D.ich.meds, ich);
+  return [...eins(), ...D.andere.flatMap(k => mitKind(k, eins)), ...ich.map(x => ({...x, wer:'ich', id:x.id + '-ich', tag:x.tag + '-ich'}))];
 }
-function planen() { if (N) try { N.planen(JSON.stringify(plan())); } catch (e) {} }
-const weg = tag => { if (N) N.wegraeumen(tag + '-' + D.kid); };
+function planen() { if (N) try { N.planen(JSON.stringify(plan())); if (kann('widget')) N.widget(JSON.stringify(widgetDaten())); } catch (e) {} }
+const weg = (tag, ich) => { if (N) N.wegraeumen(tag + '-' + (ich ? 'ich' : D.kid)); };
 
 /* ---------- Anzeige ---------- */
 let tab = 'heute', phase = null, gruppe = 'Alle', verTag = 0;
-const TABS = [['heute','Heute','sonne'],['medizin','Medizin','pille'],['tipps','Tipps','buch'],['verlauf','Verlauf','verlauf'],['baby','Baby','herz']];
+const TABS = [['heute','Heute','sonne'],['medizin','Medizin','pille'],['tipps','Tipps','buch'],['verlauf','Verlauf','verlauf'],['mehr','Mehr','kacheln']];
 const FK = {li:'Brust links', re:'Brust rechts', fl:'Flasche', br:'Brei oder Essen'}, WK = {n:'Nass', v:'Stuhlgang', b:'Nass und Stuhlgang'};
 function thema() {
   const dk = D.cfg.thema === 'dunkel' || (D.cfg.thema === 'auto' && matchMedia('(prefers-color-scheme:dark)').matches);
@@ -250,7 +267,7 @@ function zeigen() {
   $('#nav').hidden = false;
   $('#nav div').innerHTML = TABS.map(([k, n, i]) => `<button data-a="tab" data-v="${k}" ${k === tab ? 'aria-current="page"' : ''}>${ic(i)}${n}</button>`).join('');
   const cl = [...document.querySelectorAll('.chips')].map(c => c.scrollLeft);
-  $('#inhalt').innerHTML = {heute, medizin, tipps, verlauf, baby}[tab]();
+  $('#inhalt').innerHTML = {heute, medizin, tipps, verlauf, mehr}[tab]();
   document.querySelectorAll('.chips').forEach((c, i) => { if (cl[i] !== undefined) c.scrollLeft = cl[i]; });
   if (sichtbar !== D.kid) { sichtbar = D.kid; $('#kinder [aria-pressed=true]').scrollIntoView({block:'nearest', inline:'nearest'}); }
 }
@@ -262,7 +279,7 @@ function start() {
   <div class="box" style="padding:6px 18px 18px"><label class="f">Name des Babys<input id="oName" maxlength="40" autocomplete="off"></label>
   <label class="f">Geburtsdatum<input id="oGeb" type="date" max="${iso(Date.now())}"></label><p class="feh" id="feh" role="alert"></p>
   <button class="big" data-a="los">Loslegen</button></div>
-  <p class="sub" style="margin:16px 4px">Alle Einträge bleiben auf diesem Gerät. Die App nutzt das Internet nur, um Updates zu laden.</p>
+  <p class="sub" style="margin:16px 4px">Alle Einträge bleiben auf diesem Gerät, außer du wählst selbst einen anderen Ort für Sicherungen. Die App nutzt das Internet nur, um Updates zu laden.</p>
   <button class="big zw" data-a="importieren">Sicherung wiederherstellen</button>`;
 }
 const winkel = t => { const d = new Date(t); return (d.getHours() * 60 + d.getMinutes()) / 1440 * 2 * Math.PI + Math.PI / 2; };
@@ -306,12 +323,14 @@ function heute() {
   o += '<h2>Als Nächstes</h2><div class="box">';
   o += zeile('flasche', 'es', 'Essen', e ? `${essenText(e)}, ${vor(e)}` : 'Tippen zum Eintragen', n.essen, 'neuE');
   o += zeile('windel', 'wi', 'Windel', w ? `${WK[w.k] || 'Gewechselt'}, ${vor(w)}` : 'Tippen zum Eintragen', n.windel, 'neuW');
-  const f = D.meds.filter(m => m.art === 'fest').map(m => [m, naechsteGabe(m)]).filter(x => x[1]).sort((a, b) => a[1] - b[1]);
+  const f = alleMeds().filter(m => m.art === 'fest').map(m => [m, naechsteGabe(m)]).filter(x => x[1]).sort((a, b) => a[1] - b[1]);
   if (!f.length) o += zeile('pille', 'me', 'Medikamente', D.meds.length ? 'Nichts Festes geplant' : 'Erinnerung einrichten', null, 'tab', 'data-v="medizin"');
   for (const [m, t] of f.slice(0, 3)) {
     const spaet = t < Date.now(), heut = t < plusTage(tagVon(Date.now()), 1);
-    o += zeile('pille', 'me', esc(m.name), esc(m.dosis || 'Medikament') + (heut || spaet ? '' : ', ' + tagName(t)), t < Date.now() + 20 * STD ? t : null, 'gabe', `data-v="${esc(m.id)}" data-s="${t}"`);
+    o += zeile('pille', 'me', esc(m.name), (m.ich ? 'Für dich' + (m.dosis ? ', ' + esc(m.dosis) : '') : esc(m.dosis || 'Medikament')) + (heut || spaet ? '' : ', ' + tagName(t)), t < Date.now() + 20 * STD ? t : null, 'gabe', `data-v="${esc(m.id)}" data-s="${t}"`);
   }
+  const et = naechsterTermin();
+  if (et && et.a < plusTage(tagVon(Date.now()), 8)) o += zeile('termin', 'sl', esc(et.n), wann(et.a) + (et.ort ? '<br>' + esc(et.ort) : ''), null, 'zuTermin');
   const td = dran();
   if (td.length) o += zeile('termin', 'sl', td.length > 1 ? td.length + ' Termine sind dran' : td[0].k + ' ist dran', td.map(t => `${t.k === 'Impfung' ? 'Impfung ' : ''}${t.n} bis ${dat(terminTag(t.b))}`).join('<br>'), null, 'termine');
   o += '</div>';
@@ -411,21 +430,6 @@ function messBild(f) {
   o += `<text x="194" y="172" text-anchor="middle">Alter in Monaten</text><polyline points="${l.map(e => x(e.a) + ',' + y(e[f])).join(' ')}" fill="none" stroke="var(--sl)" stroke-width="2.500"/>`;
   return o + l.map(e => `<circle cx="${x(e.a)}" cy="${y(e[f])}" r="4.500" fill="var(--sl)" stroke="var(--fl)"/>`).join('') + '</svg>';
 }
-function baby() {
-  const kn = (a, i, t) => `<button class="big zw" style="margin-top:12px" data-a="${a}">${ic(i)}${t}</button>`, f = messArt, l = D.mess.filter(x => x[f]);
-  let o = `<h2 style="margin-top:8px">Gewicht und Größe</h2><div class="chips">${Object.keys(MESS).map(k => `<button data-a="messArt" data-v="${k}" aria-pressed="${k === f}">${MESS[k][0]}</button>`).join('')}</div><div class="box">`;
-  if (l.length) {
-    const d = l[1] ? l[0][f] - l[1][f] : 0, tg = l[1] ? Math.round((l[0].a - l[1].a) / 864e5) : 0;
-    o += `<div class="reihe"><span class="kr sl">${ic('waage')}</span><span class="m"><b style="font-size:21px">${mz(f, l[0][f])}</b><span class="sub">${dat(l[0].a, 1)}, ${alterAm(l[0].a)}${l[1] ? `<br>${d < 0 ? '−' : '+'}${f === 'kg' ? Math.round(Math.abs(d) * 1000) + ' g' : mz(f, Math.abs(d))} in ${wort(tg, 'Tag', 'Tagen')}` : ''}</span></span></div>${messBild(f)}`;
-  }
-  o += D.mess.length ? D.mess.slice(0, 6).map(x => `<button class="reihe" data-a="messB" data-v="${esc(x.id)}"><span class="m">${['kg', 'cm', 'ku'].filter(k => x[k]).map(k => (k === 'ku' ? 'Kopf ' : '') + mz(k, x[k])).join(', ')}</span><span class="sub">${dat(x.a)}</span></button>`).join('') : '<p class="leer">Trag zum Beispiel die Werte aus dem gelben Heft ein. Ab der zweiten Messung siehst du eine Kurve.</p>';
-  o += '</div>' + kn('neuMess', 'waage', 'Messung eintragen');
-  o += '<h2>Fragen und Notizen für den Arzt</h2><div class="box">' + (D.notiz.length ? [...D.notiz].sort((a, b) => a.ok - b.ok || b.a - a.a).map(x => `<div class="reihe"><button class="m" style="text-align:left;min-height:44px;white-space:pre-wrap;${x.ok ? 'opacity:.65;text-decoration:line-through' : ''}" data-a="notizB" data-v="${esc(x.id)}">${esc(x.n)}</button><input type="checkbox" class="sch" data-c="notiz" data-v="${esc(x.id)}" ${x.ok ? 'checked' : ''} aria-label="Erledigt"></div>`).join('') : '<p class="leer">Schreib auf, was du beim nächsten Termin fragen willst. Offene Fragen stehen auch in der Übersicht für die Praxis.</p>') + '</div>' + kn('neuNotiz', 'stift', 'Notiz schreiben');
-  o += '<h2>Erste Male</h2><div class="box">' + (D.male.length ? D.male.map(x => `<button class="reihe" data-a="maleB" data-v="${esc(x.id)}"><span class="kr me">${ic('herz')}</span><span class="m"><b>${esc(x.n)}</b><span class="sub">${dat(x.a, 1)}, ${alterAm(x.a)}</span></span></button>`).join('') : '<p class="leer">Halte fest, wann dein Baby etwas zum ersten Mal gemacht hat.</p>') + '</div>' + kn('neuMale', 'herz', 'Erstes Mal eintragen');
-  const S = {g:'j', n:'t', u:'t', r:'n'};
-  o += `<h2>Beikost${D.kost.length ? `: ${D.kost.length} probiert` : ''}</h2><div class="box">` + (D.kost.length ? [...D.kost].sort((a, b) => (b.v === 'r') - (a.v === 'r') || b.a - a.a).map(x => `<button class="reihe" data-a="kostB" data-v="${esc(x.id)}"><span class="kr es">${ic('loeffel')}</span><span class="m"><b>${esc(x.n)}</b><span class="sub">Zuerst am ${dat(x.a)}${x.txt ? '<br>' + esc(x.txt) : ''}</span></span><span class="st ${S[x.v]}">${VERTR[x.v]}</span></button>`).join('') : `<p class="leer">${alter().m < 4 ? 'Beikost ist frühestens mit 4 Monaten dran. Danach kannst du hier alles eintragen.' : 'Trag ein, was dein Baby schon probiert hat und wie es das vertragen hat.'}</p>`) + '</div>' + kn('neuKost', 'loeffel', 'Lebensmittel eintragen');
-  return o;
-}
 const tagFeld = (l, t) => `<label class="f">${l}<input type="date" id="da" min="${esc(D.baby.geb)}" max="${iso(Date.now())}" value="${iso(t || Date.now())}"></label>`;
 const leseTag = () => { const v = $('#da').value; if (!istTag(v)) return [0, 'Bitte gib ein Datum an.']; const t = vonIso(v); return [t, t > Date.now() ? 'Das Datum liegt in der Zukunft.' : t < vonIso(D.baby.geb) ? 'Das Datum liegt vor der Geburt.' : '']; };
 const fuss = (ok, x) => `${FEH}<button class="big" data-a="${ok}">Speichern</button>${x ? '<button class="big zw" data-a="listeWeg">Löschen</button>' : ''}${AB}`;
@@ -435,7 +439,7 @@ function fMess(x) {
   blatt(`<h3>${x ? 'Messung ändern' : 'Messung eintragen'}</h3><p class="sub">Du musst nicht alles ausfüllen.</p>${fe('kg', 'Gewicht in kg', 'zum Beispiel 6,45')}${fe('cm', 'Größe in cm', 'zum Beispiel 63,5')}${fe('ku', 'Kopfumfang in cm', 'zum Beispiel 41')}${tagFeld('Gemessen am', x && x.a)}${fuss('okMess', x)}`, {l:'mess', x});
 }
 function fNotiz(x) { blatt(`<h3>${x ? 'Notiz ändern' : 'Notiz schreiben'}</h3><label class="f">Was willst du fragen oder dir merken?<textarea id="nt" maxlength="1000">${esc(x ? x.n : '')}</textarea></label>${fuss('okNotiz', x)}`, {l:'notiz', x}); }
-function fMale(x) { blatt(`<h3>${x ? 'Erstes Mal ändern' : 'Erstes Mal eintragen'}</h3>${x ? '' : vorschlag(MALE.filter(n => !D.male.some(m => m.n === n)))}<label class="f">Was war es?<input id="nt" maxlength="80" autocomplete="off" placeholder="antippen oder selbst schreiben" value="${esc(x ? x.n : '')}"></label>${tagFeld('Wann?', x && x.a)}${fuss('okMale', x)}`, {l:'male', x}); }
+function fMale(x) { blatt(`<h3>${x ? 'Erstes Mal ändern' : 'Erstes Mal eintragen'}</h3>${x ? '' : vorschlag(MALE.filter(n => !D.male.some(m => m.n === n)))}<label class="f">Was war es?<input id="nt" maxlength="80" autocomplete="off" placeholder="antippen oder selbst schreiben" value="${esc(x ? x.n : '')}"></label>${tagFeld('Wann?', x && x.a)}<div id="fv"></div>${fuss('okMale', x)}`, {l:'male', x, f:x ? x.f : ''}); $('#fv').innerHTML = fotoFeld(); }
 function fKost(x) { blatt(`<h3>${x ? 'Lebensmittel ändern' : 'Lebensmittel eintragen'}</h3>${x ? '' : vorschlag(KOST.filter(n => !D.kost.some(m => m.n === n)))}<label class="f">Lebensmittel<input id="nt" maxlength="60" autocomplete="off" placeholder="antippen oder selbst schreiben" value="${esc(x ? x.n : '')}"></label>${wahl(VERTR, x ? x.v : 'g')}${tagFeld('Zum ersten Mal am', x && x.a)}<label class="f">Notiz (freiwillig)<input id="kt" maxlength="300" autocomplete="off" placeholder="zum Beispiel rote Flecken am Mund" value="${esc(x ? x.txt : '')}"></label>${fuss('okKost', x)}`, {l:'kost', x, k:x ? x.v : 'g'}); }
 function inListe(neu, text) { const {l, x} = B; zu(); if (x) Object.assign(x, neu); else D[l].push({id:neuId(), ...neu}); speichern(); melden(text); }
 
@@ -473,29 +477,31 @@ function eintrag(e) {
   }[e.t]();
   return `<button class="reihe" data-a="bearb" data-v="${esc(e.id)}"><span class="kr ${f}">${ic(sym)}</span><span class="m"><b>${t}</b><span class="sub">${s}</span></span></button>`;
 }
-function medizin() {
-  const j = Date.now(), h = tagVon(j); let o = '<h2 style="margin-top:8px">Heute geben</h2><div class="box">', r = '';
+const medizin = () => medListe(D.meds, false);
+function medListe(M, ich) {
+  const j = Date.now(), h = tagVon(j); let o = `<h2 style="margin-top:8px">${ich ? 'Deine Medikamente heute' : 'Heute geben'}</h2><div class="box">`, r = '';
   const l = [];
-  for (const m of D.meds) if (m.art === 'fest') { for (const t of slots(m, h)) if (t >= m.neu || slotEv(m, t)) l.push([m, t]); for (const t of offene(m)) if (t < h) l.push([m, t]); }
+  for (const m of M) if (m.art === 'fest') { for (const t of slots(m, h)) if (t >= m.neu || slotEv(m, t)) l.push([m, t]); for (const t of offene(m)) if (t < h) l.push([m, t]); }
   l.sort((a, b) => a[1] - b[1]);
   for (const [m, t] of l) {
     const e = slotEv(m, t);
     r += `<div class="reihe"><span class="z ${!e && t < j ? 'spaet' : ''}" style="min-width:52px;text-align:left">${uhr(t)}${t < h ? '<small>gestern</small>' : ''}</span><span class="m"><b>${esc(m.name)}</b><span class="sub">${esc(m.dosis)}</span></span>` +
-      (e ? `<button class="st ${e.aus ? 't' : 'j'}" style="min-height:44px" data-a="bearb" data-v="${esc(e.id)}">${e.aus ? 'Ausgelassen' : 'Gegeben ' + uhr(e.a)}</button>` : `<button class="kn ${t < j + STD ? 'v' : ''}" data-a="gabe" data-v="${esc(m.id)}" data-s="${t}">Geben</button>`) + '</div>';
+      (e ? `<button class="st ${e.aus ? 't' : 'j'}" style="min-height:44px" data-a="bearb" data-v="${esc(e.id)}">${e.aus ? 'Ausgelassen' : (ich ? 'Genommen ' : 'Gegeben ') + uhr(e.a)}</button>` : `<button class="kn ${t < j + STD ? 'v' : ''}" data-a="gabe" data-v="${esc(m.id)}" data-s="${t}">${ich ? 'Nehmen' : 'Geben'}</button>`) + '</div>';
   }
-  o += (r || `<p class="leer">${D.meds.length ? 'Heute steht nichts an.' : 'Leg ein Medikament an, zum Beispiel Vitamin D jeden Morgen um 8 Uhr. Die App erinnert dich dann.'}</p>`) + '</div>';
-  const b = D.meds.filter(m => m.art === 'bedarf');
+  o += (r || `<p class="leer">${M.length ? 'Heute steht nichts an.' : ich ? 'Nimmst du selbst etwas, zum Beispiel Eisen? Leg es hier an, dann erinnert dich die App.' : 'Leg ein Medikament an, zum Beispiel Vitamin D jeden Morgen um 8 Uhr. Die App erinnert dich dann.'}</p>`) + '</div>';
+  const b = M.filter(m => m.art === 'bedarf');
   if (b.length) o += '<h2>Bei Bedarf</h2><div class="box">' + b.map(m => {
     const ab = bedarfAb(m), n = gaben(m).filter(e => e.a > j - 24 * STD).length;
-    return `<div class="reihe"><span class="m"><b>${esc(m.name)}</b><span class="sub">${esc(m.dosis ? m.dosis + '. ' : '')}${n} von ${esc(m.max)} in 24 Stunden</span><br><span class="st ${ab > j ? 'n' : 'j'}">${ab > j ? `Frühestens ${tagName(ab) === 'Heute' ? '' : tagName(ab).toLowerCase() + ' '}um ${uhr(ab)}` : 'Wieder möglich, falls nötig'}</span></span><button class="kn ${ab > j ? '' : 'v'}" data-a="gabe" data-v="${esc(m.id)}">Geben</button></div>`;
+    return `<div class="reihe"><span class="m"><b>${esc(m.name)}</b><span class="sub">${esc(m.dosis ? m.dosis + '. ' : '')}${n} von ${esc(m.max)} in 24 Stunden</span><br><span class="st ${ab > j ? 'n' : 'j'}">${ab > j ? `Frühestens ${tagName(ab) === 'Heute' ? '' : tagName(ab).toLowerCase() + ' '}um ${uhr(ab)}` : 'Wieder möglich, falls nötig'}</span></span><button class="kn ${ab > j ? '' : 'v'}" data-a="gabe" data-v="${esc(m.id)}">${ich ? 'Nehmen' : 'Geben'}</button></div>`;
   }).join('') + '</div>';
-  o += fieber();
-  if (D.meds.length) o += '<h2>Alle Medikamente</h2><div class="box">' + D.meds.map(m => {
+  if (!ich) o += fieber();
+  if (M.length) o += '<h2>Alle Medikamente</h2><div class="box">' + M.map(m => {
     const zu = m.ende && vonIso(m.ende) < h;
     const p = m.art === 'fest' ? (m.alle === 1 ? 'Täglich' : m.alle === 7 ? 'Jede Woche' : `Alle ${m.alle} Tage`) + ' um ' + m.zeiten.join(', ') + (zu ? ' (beendet)' : m.ende ? ' bis ' + dat(vonIso(m.ende)) : '') : `Mindestens ${m.abstand} Std Abstand, höchstens ${m.max}-mal in 24 Std`;
     return `<button class="reihe" data-a="med" data-v="${esc(m.id)}"><span class="kr me">${ic('pille')}</span><span class="m"><b>${esc(m.name)}</b><span class="sub">${esc(p)}</span></span></button>`;
   }).join('') + '</div>';
-  o += `<button class="big" style="margin-top:14px" data-a="med">${ic('plus')}Medikament anlegen</button>`;
+  o += `<button class="big" style="margin-top:14px" data-a="${ich ? 'medIch' : 'med'}">${ic('plus')}Medikament anlegen</button>`;
+  if (ich) return o + '<p class="hin">Stillst du, frag bei jedem Medikament in der Praxis oder Apotheke nach.</p>';
   return o + '<p class="hin">Dosis und Abstände stehen auf dem Rezept oder im Beipackzettel. Hast du eine Gabe vergessen, gib nie die doppelte Menge, sondern frag in Apotheke oder Praxis.<br><br>Notfall: <b>112</b>. Giftnotruf (Berlin): <b>030 19240</b>. Ärztlicher Bereitschaftsdienst: <b>116 117</b>.</p>';
 }
 const terminTag = x => x.d !== undefined ? plusTage(vonIso(D.baby.geb), x.d) : plusMonate(vonIso(D.baby.geb), x.m);
@@ -522,7 +528,7 @@ function tipps() {
 const schlafAm = tag => { const e = plusTage(tag, 1); return D.ev.reduce((s, x) => x.t === 's' ? s + Math.max(0, Math.min(x.b || Date.now(), e) - Math.max(x.a, tag)) : s, 0); };
 const anzahl = (t, tag) => D.ev.filter(x => x.t === t && x.a >= tag && x.a < plusTage(tag, 1)).length;
 function verlauf() {
-  const h = tagVon(Date.now()), X0 = 34, B = 316; let o = '<h2 style="margin-top:8px">Letzte 7 Tage</h2><div class="box" style="padding-top:12px"><svg class="woche" viewBox="0 0 360 206" role="img" aria-label="Schlaf, Essen und Windeln der letzten 7 Tage im Tagesverlauf">';
+  const h = tagVon(Date.now()), X0 = 34, B = 316; let o = rueckblick() + '<h2>Letzte 7 Tage</h2><div class="box" style="padding-top:12px"><svg class="woche" viewBox="0 0 360 206" role="img" aria-label="Schlaf, Essen und Windeln der letzten 7 Tage im Tagesverlauf">';
   const px = t => { const d = new Date(t); return X0 + (d.getHours() * 60 + d.getMinutes()) / 1440 * B; };
   for (const u of [0, 6, 12, 18, 24]) o += `<text x="${X0 + u / 24 * B}" y="202" text-anchor="middle">${u}</text>`;
   for (let i = 0; i < 7; i++) {
@@ -570,14 +576,14 @@ function fSchlaf(e) {
   blatt(`<h3>${e ? 'Schlaf ändern' : 'Schlaf nachtragen'}</h3>${zeitFeld('za', 'Eingeschlafen', e ? e.a : j - STD)}${zeitFeld('zb', 'Aufgewacht' + (e && !e.b ? ' (leer lassen, wenn es noch schläft)' : ''), e ? e.b : j)}${FEH}<button class="big" data-a="okS">Speichern</button>${e ? '<button class="big zw" data-a="loesch">Löschen</button>' : ''}${AB}`, {e});
 }
 function fMedEv(e) {
-  const m = D.meds.find(x => x.id === e.m);
-  blatt(`<h3>${esc(m ? m.name : e.name || 'Medikament')}</h3>${zeitFeld('za', e.aus ? 'Ausgelassen um' : 'Gegeben um', e.a)}${FEH}<button class="big" data-a="okM">Speichern</button><button class="big zw" data-a="loesch">Löschen</button>${AB}`, {e});
+  const m = alleMeds().find(x => x.id === e.m);
+  blatt(`<h3>${esc(m ? m.name : e.name || 'Medikament')}</h3>${zeitFeld('za', e.aus ? 'Ausgelassen um' : (m && m.ich ? 'Genommen um' : 'Gegeben um'), e.a)}${FEH}<button class="big" data-a="okM">Speichern</button><button class="big zw" data-a="loesch">Löschen</button>${AB}`, {e});
 }
 function fGabe(m, slot) {
   const w = warnung(m, slot);
-  blatt(`<h3>${esc(m.name)}</h3><p style="font-size:18px">${esc(m.dosis || '')}</p>${w ? `<p class="hin"><b class="spaet">Achtung: ${esc(w)}</b></p>` : ''}${zeitFeld('za', 'Gegeben um', Date.now())}${FEH}<button class="big ${w ? 'no' : ''}" data-a="okG">${w ? 'Trotzdem als gegeben eintragen' : 'Gegeben'}</button>${slot ? '<button class="big zw" data-a="aus">Diese Gabe auslassen</button>' : ''}${AB}`, {m, slot});
+  blatt(`<h3>${esc(m.name)}</h3><p style="font-size:18px">${esc(m.dosis || '')}</p>${w ? `<p class="hin"><b class="spaet">Achtung: ${esc(w)}</b></p>` : ''}${zeitFeld('za', m.ich ? 'Genommen um' : 'Gegeben um', Date.now())}${FEH}<button class="big ${w ? 'no' : ''}" data-a="okG">${w ? 'Trotzdem eintragen' : m.ich ? 'Genommen' : 'Gegeben'}</button>${slot ? '<button class="big zw" data-a="aus">Diese Gabe auslassen</button>' : ''}${AB}`, {m, slot});
 }
-function fMed(m) {
+function fMed(m, ich) {
   const art = m ? m.art : 'fest';
   blatt(`<h3>${m ? 'Medikament ändern' : 'Medikament anlegen'}</h3><label class="f">Name<input id="mn" maxlength="60" autocomplete="off" placeholder="zum Beispiel Vitamin D" value="${esc(m ? m.name : '')}"></label>
   <label class="f">Dosis, wie verordnet<input id="md" maxlength="60" autocomplete="off" placeholder="zum Beispiel 1 Tablette" value="${esc(m ? m.dosis : '')}"></label>
@@ -586,11 +592,12 @@ function fMed(m) {
   <label class="f">Wie oft?<select id="al">${[[1,'Jeden Tag'],[2,'Alle 2 Tage'],[3,'Alle 3 Tage'],[7,'Jede Woche'],[14,'Alle 2 Wochen']].map(([a, b]) => `<option value="${a}" ${m && m.alle === a ? 'selected' : ''}>${b}</option>`).join('')}</select></label>
   <div class="zwei"><label class="f">Ab<input id="ms" type="date" value="${esc(m && m.start || iso(Date.now()))}"></label><label class="f">Bis (freiwillig)<input id="me" type="date" value="${esc(m && m.ende || '')}"></label></div></div>
   <div id="bedarf" ${art === 'bedarf' ? '' : 'hidden'}><label class="f">Mindestabstand in Stunden<input id="mg" type="number" inputmode="decimal" min="1" max="72" step="0.5" value="${esc(m && m.abstand || '')}"></label><label class="f">Höchstens wie oft in 24 Stunden?<input id="mx" type="number" inputmode="numeric" min="1" max="24" value="${esc(m && m.max || '')}"></label><p class="sub">Beides steht im Beipackzettel oder auf dem Rezept.</p></div>
-  ${FEH}<button class="big" data-a="okMed">Speichern</button>${m ? '<button class="big zw" data-a="medWeg">Medikament löschen</button>' : ''}${AB}`, {k:art, m, z:m && m.zeiten ? [...m.zeiten] : ['08:00']});
+  ${FEH}<button class="big" data-a="okMed">Speichern</button>${m ? '<button class="big zw" data-a="medWeg">Medikament löschen</button>' : ''}${AB}`, {k:art, m, ich:m ? m.ich : ich, z:m && m.zeiten ? [...m.zeiten] : ['08:00']});
   zeiten();
 }
 function zeiten() { $('#zl').innerHTML = B.z.map((z, i) => `<div style="display:flex;gap:10px;align-items:flex-end"><label class="f" style="flex:1;margin:12px 0 6px">${B.z.length > 1 ? i + 1 + '. ' : ''}Uhrzeit<input type="time" data-z="${i}" value="${z}"></label>${B.z.length > 1 ? `<button class="kn" style="margin-bottom:8px;min-height:48px" data-a="zeitWeg" data-v="${i}">Entfernen</button>` : ''}</div>`).join(''); }
 function fEinst() {
+  const oben = B && B.einst ? $('#blatt').scrollTop : 0;
   const c = D.cfg, w = wachzeit(), sw = (k, t, s) => `<label class="reihe"><span class="m"><b>${t}</b>${s ? `<span class="sub">${s}</span>` : ''}</span><input type="checkbox" class="sch" data-c="cfg" data-v="${k}" ${c[k] ? 'checked' : ''}></label>`;
   const op = (id, v, auto) => `<select id="${id}" data-c="zahl"><option value="0">Automatisch nach Alter (${kurz(auto * MIN)})</option>${[60,90,120,150,180,210,240,270,300,360].map(x => `<option value="${x}" ${v === x ? 'selected' : ''}>${dauer(x * MIN)}</option>`).join('')}</select>`;
   blatt(`<h3>Einstellungen</h3><label class="f">Name<input id="eN" maxlength="40" value="${esc(D.baby.name)}"></label><label class="f">Geburtsdatum<input id="eG" type="date" max="${iso(Date.now())}" value="${esc(D.baby.geb)}"></label>${FEH}
@@ -600,15 +607,18 @@ function fEinst() {
   ${N ? '<button class="big zw" style="margin-top:14px" data-a="probe">Erinnerung testen</button>' : ''}
   <h2>Abstände</h2><label class="f">Zwischen den Mahlzeiten${op('essen', D.abst.essen, stufe(ESSEN, alter().m)[1])}</label><label class="f">Zwischen den Windeln${op('windel', D.abst.windel, stufe(WINDEL, alter().m)[1])}</label>
   <p class="sub">Schlaf: ungefähr alle ${kurz(w.min * MIN)}. ${w.gelernt ? 'Eure letzten 7 Tage sind schon eingerechnet.' : 'Nach ein paar Tagen lernt die App euren eigenen Rhythmus und die üblichen Uhrzeiten dazu.'} Hunger- und Müdigkeitszeichen gehen immer vor.</p>
+  ${einstHandy(sw)}
   <h2>Aussehen</h2><label class="f">Farben<select id="thema" data-c="thema">${[['auto','Wie das Handy'],['hell','Hell'],['dunkel','Dunkel']].map(([a, b]) => `<option value="${a}" ${c.thema === a ? 'selected' : ''}>${b}</option>`).join('')}</select></label>
-  <h2>Daten</h2><button class="big zw" data-a="export">Sicherung speichern</button><button class="big zw" data-a="importieren">Sicherung wiederherstellen</button><button class="big zw" data-a="alles">Alles löschen</button><h2>Version ${VERSION}</h2>${N ? '<button class="big zw" data-a="update">Nach Update suchen</button>' : ''}<button class="big" style="margin-top:22px" data-a="zu">Fertig</button>`);
+  <h2>Daten</h2><button class="big zw" data-a="export">Sicherung speichern</button><button class="big zw" data-a="importieren">Sicherung wiederherstellen</button><button class="big zw" data-a="alles">Alles löschen</button><h2>Version ${VERSION}</h2>${N ? '<button class="big zw" data-a="update">Nach Update suchen</button>' : ''}<button class="big" style="margin-top:22px" data-a="zu">Fertig</button>`, {einst:true});
+  $('#blatt').scrollTop = oben;
 }
 function frage(t, s, k, fn) { blatt(`<h3>${esc(t)}</h3><p>${esc(s)}</p><button class="big no" style="margin-top:18px" data-a="ja">${esc(k)}</button>${AB}`, {fn}); }
 function pruef(a) { if (!Number.isFinite(a)) return 'Bitte eine Uhrzeit angeben.'; if (a > Date.now() + MIN) return 'Der Zeitpunkt liegt in der Zukunft.'; return ''; }
+function medEv(m, e, text) { const k = m.ich ? D.ich : D; zu(); weg('med-' + m.id, m.ich); e.id = neuId(); k.ev.push(e); speichern(); melden(text, () => { k.ev = k.ev.filter(x => x.id !== e.id); speichern(); }); }
 function fertig(e, neu, text, tag) { zu(); weg(tag); if (e) { Object.assign(e, neu); speichern(); melden('Gespeichert'); } else dazu(neu, text); }
 
 const TU = {
-  tab: v => { tab = v; phase = null; verTag = 0; zeigen(); $('#haupt').scrollTop = 0; },
+  tab: v => { tab = v; seite = null; phase = null; verTag = 0; zeigen(); $('#haupt').scrollTop = 0; },
   los: () => { const n = $('#oName').value.trim(), g = $('#oGeb').value; if (!n) return feh('Bitte gib einen Namen ein.'); if (!istTag(g)) return feh('Bitte gib das Geburtsdatum ein.'); if (vonIso(g) > Date.now()) return feh('Das Geburtsdatum liegt in der Zukunft.'); D.baby = {name:n, geb:g}; speichern(); if (N) N.erlauben(); },
   schlaf: () => { weg('schlaf'); dazu({t:'s', a:Date.now(), b:null}, 'Schlaf gestartet'); },
   wach: () => { const s = laeuft(); if (!s) return; s.b = Math.max(Date.now(), s.a + 1000); speichern(); melden('Aufgewacht eingetragen', () => { if (!laeuft()) { s.b = null; speichern(); } }); },
@@ -620,7 +630,7 @@ const TU = {
     if (!istTag(g) || vonIso(g) > Date.now()) return feh('Bitte gib ein gültiges Geburtsdatum ein.');
     const k = KIND(); k.baby = {name:n, geb:g}; D.andere.push(k); zu(); wechsel(k.kid); TU.tab('heute'); melden(n + ' ist angelegt');
   },
-  kindWeg: () => { const id = D.kid; frage(`${D.baby.name} entfernen?`, 'Alle Einträge, Medikamente und Erinnerungen dieses Kindes werden gelöscht. Das lässt sich nicht rückgängig machen.', 'Entfernen', () => { zu(); wechsel(kinder().find(k => k.kid !== id).kid); D.andere = D.andere.filter(k => k.kid !== id); speichern(); }); },
+  kindWeg: () => { const id = D.kid; frage(`${D.baby.name} entfernen?`, 'Alle Einträge, Medikamente und Erinnerungen dieses Kindes werden gelöscht. Das lässt sich nicht rückgängig machen.', 'Entfernen', () => { zu(); wechsel(kinder().find(k => k.kid !== id).kid); D.andere = D.andere.filter(k => k.kid !== id); speichern(); fotosAufraeumen(); }); },
   messArt: v => { messArt = v; zeigen(); },
   neuMess: () => fMess(), neuNotiz: () => fNotiz(), neuMale: () => fMale(), neuKost: () => fKost(),
   messB: v => fMess(D.mess.find(x => x.id === v)), notizB: v => fNotiz(D.notiz.find(x => x.id === v)), maleB: v => fMale(D.male.find(x => x.id === v)), kostB: v => fKost(D.kost.find(x => x.id === v)),
@@ -639,7 +649,7 @@ const TU = {
     inListe({a, kg, cm, ku}, 'Messung gespeichert');
   },
   okNotiz: () => { const n = $('#nt').value.trim(); if (!n) return feh('Bitte schreib etwas auf.'); inListe(B.x ? {n} : {n, a:Date.now(), ok:false}, 'Notiz gespeichert'); },
-  okMale: () => { const n = $('#nt').value.trim(), [a, f] = leseTag(); if (!n) return feh('Bitte schreib auf, was es war.'); if (f) return feh(f); inListe({n, a}, 'Gespeichert'); },
+  okMale: () => { const n = $('#nt').value.trim(), [a, f] = leseTag(); if (!n) return feh('Bitte schreib auf, was es war.'); if (f) return feh(f); inListe({n, a, f:B.f || ''}, 'Gespeichert'); },
   okKost: () => {
     const n = $('#nt').value.trim(), [a, f] = leseTag(), v = B.k, txt = $('#kt').value.trim();
     if (!n) return feh('Bitte gib ein Lebensmittel ein.');
@@ -672,7 +682,8 @@ const TU = {
     dazu({t:'e', a:s.a, b:null, k:s.k, ml:0, li, re}, 'Stillen eingetragen');
   },
   neuE: () => fEssen(), neuW: () => fWindel(), nachS: () => fSchlaf(), einst: fEinst, zu,
-  bearb: v => { const e = D.ev.find(x => x.id === v); if (e) ({s:fSchlaf, e:fEssen, w:fWindel, m:fMedEv, f:fFieber})[e.t](e); },
+  zuTermin: () => { TU.tab('mehr'); TU.seite('termine'); },
+  bearb: v => { const e = [...D.ev, ...D.ich.ev].find(x => x.id === v); if (e) ({s:fSchlaf, e:fEssen, w:fWindel, m:fMedEv, f:fFieber})[e.t](e); },
   wahl: (v, b) => { B.k = v; b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); if ($('#mlF')) { $('#mlF').hidden = v !== 'fl'; $('#brF').hidden = v !== 'li' && v !== 're'; } if ($('#fest')) { $('#fest').hidden = v !== 'fest'; $('#bedarf').hidden = v !== 'bedarf'; } },
   okE: () => { const a = leseZeit('#za'), f = pruef(a), ml = Math.round(+$('#ml').value) || 0; if (f) return feh(f); if (B.k === 'fl' && (ml < 0 || ml > 500)) return feh('Bitte eine Menge bis 500 ml angeben.'); const br = B.k === 'li' || B.k === 're', li = br ? Math.round(+$('#mli').value) || 0 : 0, re = br ? Math.round(+$('#mre').value) || 0 : 0; if (li < 0 || re < 0 || li > 120 || re > 120) return feh('Bitte höchstens 120 Minuten pro Seite angeben.'); fertig(B.e, {t:'e', a, k:B.k, ml:B.k === 'fl' ? ml : 0, li, re}, 'Mahlzeit eingetragen', 'essen'); },
   okW: () => { const a = leseZeit('#za'), f = pruef(a); if (f) return feh(f); fertig(B.e, {t:'w', a, k:B.k}, 'Windel eingetragen', 'windel'); },
@@ -684,11 +695,11 @@ const TU = {
     fertig(B.e, {t:'s', a, b}, 'Schlaf eingetragen', 'schlaf');
   },
   okM: () => { const a = leseZeit('#za'), f = pruef(a); if (f) return feh(f); fertig(B.e, {a}); },
-  loesch: () => { const e = B.e; zu(); D.ev = D.ev.filter(x => x !== e); speichern(); melden('Gelöscht', () => { D.ev.push(e); speichern(); }); },
-  gabe: (v, b) => { const m = D.meds.find(x => x.id === v); if (m) fGabe(m, b.dataset.s ? +b.dataset.s : null); },
-  okG: () => { const a = leseZeit('#za'), f = pruef(a), {m, slot} = B; if (f) return feh(f); fertig(null, {t:'m', a, m:m.id, name:m.name, slot:slot ? slotId(slot) : null}, m.name + ' eingetragen', 'med-' + m.id); },
-  aus: () => { const {m, slot} = B; fertig(null, {t:'m', a:Date.now(), m:m.id, name:m.name, slot:slotId(slot), aus:true}, 'Gabe ausgelassen', 'med-' + m.id); },
-  med: v => fMed(D.meds.find(x => x.id === v)),
+  loesch: () => { const e = B.e, k = D.ich.ev.includes(e) ? D.ich : D; zu(); k.ev = k.ev.filter(x => x !== e); speichern(); melden('Gelöscht', () => { k.ev.push(e); speichern(); }); },
+  gabe: (v, b) => { const m = alleMeds().find(x => x.id === v); if (m) fGabe(m, b.dataset.s ? +b.dataset.s : null); },
+  okG: () => { const a = leseZeit('#za'), f = pruef(a), {m, slot} = B; if (f) return feh(f); medEv(m, {t:'m', a, m:m.id, name:m.name, slot:slot ? slotId(slot) : null}, m.name + ' eingetragen'); },
+  aus: () => { const {m, slot} = B; medEv(m, {t:'m', a:Date.now(), m:m.id, name:m.name, slot:slotId(slot), aus:true}, 'Gabe ausgelassen'); },
+  med: v => fMed(alleMeds().find(x => x.id === v)),
   zeitPlus: () => { if (B.z.length < 12) { B.z.push(['08:00', '20:00', '14:00', '18:00', '12:00'].find(z => !B.z.includes(z)) || '10:00'); zeiten(); } },
   zeitWeg: v => { B.z.splice(+v, 1); zeiten(); },
   okMed: () => {
@@ -709,10 +720,11 @@ const TU = {
     // Bei neuem Zeitplan zählen nur Gaben ab jetzt, sonst wären frühere Uhrzeiten sofort überfällig.
     const gleich = alt && alt.art === n.art && JSON.stringify(alt.zeiten) === JSON.stringify(n.zeiten) && alt.start === n.start && alt.alle === n.alle;
     n.id = alt ? alt.id : neuId(); n.neu = gleich ? alt.neu : Date.now() - 5 * MIN;
-    if (alt) D.meds[D.meds.indexOf(alt)] = n; else D.meds.push(n);
+    const ml = B.ich ? D.ich.meds : D.meds; if (B.ich) n.ich = true;
+    if (alt) ml[ml.indexOf(alt)] = n; else ml.push(n);
     zu(); speichern(); melden('Gespeichert'); if (N && !N.darfMelden()) N.erlauben();
   },
-  medWeg: () => { const m = B.m; frage(`${m.name} löschen?`, 'Die App erinnert dich dann nicht mehr daran. Bisherige Einträge bleiben im Verlauf.', 'Löschen', () => { D.meds = D.meds.filter(x => x !== m); weg('med-' + m.id); zu(); speichern(); }); },
+  medWeg: () => { const m = B.m; frage(`${m.name} löschen?`, 'Die App erinnert dich dann nicht mehr daran. Bisherige Einträge bleiben im Verlauf.', 'Löschen', () => { const k = m.ich ? D.ich : D; k.meds = k.meds.filter(x => x !== m); weg('med-' + m.id, m.ich); zu(); speichern(); }); },
   ja: () => B.fn(), rueck: () => { $('#meld').style.display = 'none'; const r = rueck; rueck = null; if (r) r(); },
   phase: v => { phase = +v; zeigen(); }, gruppe: v => { gruppe = v; zeigen(); },
   tag: v => { verTag = Math.max(0, verTag + +v); zeigen(); },
@@ -723,11 +735,11 @@ const TU = {
   probe: () => { if (!N.darfMelden()) return N.erlauben(); N.probe(); melden('In 10 Sekunden kommt eine Test-Erinnerung'); },
   export: () => {
     const t = JSON.stringify(D), n = 'JustBaby-' + iso(Date.now()) + '-' + uhr(Date.now()).replace(':', '') + '.json';
-    if (N) return melden(N.sichern(n, t) ? 'Gespeichert unter Dokumente, JustBaby' : 'Sichern hat nicht geklappt');
+    if (N) return melden(N.sichern(n, t) ? 'Gespeichert unter Dokumente, JustBaby. Fotos sind nicht dabei' : 'Sichern hat nicht geklappt');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t])); a.download = n; a.click();
   },
   importieren: () => { if (N) return N.oeffnen(); const i = document.createElement('input'); i.type = 'file'; i.onchange = async () => babyImport(await i.files[0].text()); i.click(); },
-  alles: () => frage('Wirklich alles löschen?', 'Alle Kinder, Einträge, Medikamente und Erinnerungen verschwinden. Das lässt sich nicht rückgängig machen.', 'Alles löschen', () => { D = LEER(); $('#inhalt').innerHTML = ''; zu(); speichern(); })
+  alles: () => frage('Wirklich alles löschen?', 'Alle Kinder, Einträge, Medikamente und Erinnerungen verschwinden. Das lässt sich nicht rückgängig machen.', 'Alles löschen', () => { D = LEER(); $('#inhalt').innerHTML = ''; tab = 'heute'; seite = null; zu(); speichern(); fotosAufraeumen(); })
 };
 window.babyImport = t => {
   let d = null; try { d = normal(JSON.parse(t)); } catch (e) {}
@@ -736,8 +748,8 @@ window.babyImport = t => {
   D.baby ? frage('Sicherung wiederherstellen?', `Die jetzigen Daten werden ersetzt durch die Sicherung von ${[d, ...d.andere].map(k => k.baby.name).join(', ')} mit ${wort([d, ...d.andere].reduce((n, k) => n + k.ev.length, 0), 'Eintrag', 'Einträgen')}.`, 'Ersetzen', los) : los();
 };
 window.babyUpdate = s => melden(s === 'aktuell' ? 'Du hast schon die neueste Version' : 'Kein Update geladen. Ist das Internet an?');
-window.babyBack = () => { if (B) { zu(); return true; } if (D.baby && tab !== 'heute') { TU.tab('heute'); return true; } return false; };
-window.babyResume = () => { planen(); if (!B) zeigen(); };
+window.babyBack = () => { if (B) { zu(); return true; } if (tab === 'mehr' && seite) { TU.seite(''); return true; } if (D.baby && tab !== 'heute') { TU.tab('heute'); return true; } return false; };
+window.babyResume = () => { gabenHolen(); planen(); if (!B) zeigen(); };
 
 document.addEventListener('click', ev => {
   if (ev.target.id === 'dunkel') return zu();
@@ -747,9 +759,10 @@ document.addEventListener('change', ev => {
   const x = ev.target, c = x.dataset.c;
   if (x.dataset.z) { B.z[+x.dataset.z] = x.value; return; }
   if (!c) return;
-  if (c === 'notiz') { const n = D.notiz.find(y => y.id === x.dataset.v); if (n) n.ok = x.checked; }
+  if (c === 'punkt') { const p = dieListe().p.find(y => y.id === x.dataset.v); if (p) p.ok = x.checked; }
+  else if (c === 'notiz') { const n = D.notiz.find(y => y.id === x.dataset.v); if (n) n.ok = x.checked; }
   else if (c === 'done') { if (x.checked) D.done[x.dataset.v] = Date.now(); else delete D.done[x.dataset.v]; }
-  else if (c === 'cfg') D.cfg[x.dataset.v] = x.checked;
+  else if (c === 'cfg') { D.cfg[x.dataset.v] = x.checked; if (x.dataset.v === 'widget') { speichern(); return fEinst(); } }
   else if (c === 'zahl') D.abst[x.id] = +x.value;
   else if (c === 'thema') D.cfg.thema = x.value;
   else if (c === 'zeit') { if (!istZeit(x.value)) return; D.cfg[x.id] = x.value; }
@@ -759,5 +772,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && B) zu(); }
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => B ? thema() : zeigen());
 setInterval(() => { if (D.still && !B && $('#stU') && !document.hidden) { $('#stU').textContent = mmss(stillMs(D.still.k)); $('#stG').textContent = `Links ${mmss(stillMs('li'))}, rechts ${mmss(stillMs('re'))}`; } }, 1000);
 setInterval(() => { if (!B && D.baby && !document.hidden) zeigen(); }, 20000);
-if (D.baby) speichern(); else { zeigen(); planen(); } // Speichern übernimmt ältere Daten ins neue Format
+Object.assign(TU, TU_MEHR);
+gabenHolen();
+if (D.baby) { fotosAufraeumen(); speichern(); } else { zeigen(); planen(); } // Speichern übernimmt ältere Daten ins neue Format
 try { const v = localStorage.getItem('jb-version'); if (v && v !== VERSION && N) melden('JustBaby ist jetzt auf Version ' + VERSION); localStorage.setItem('jb-version', VERSION); } catch (e) {}

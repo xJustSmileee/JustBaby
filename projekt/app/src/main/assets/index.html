@@ -3,12 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="2.1">
+<meta name="app-version" content="2.2">
 <meta name="app-native" content="1">
 <title>JustBaby</title>
 <style>
 :root{--bg:#e9edf5;--fl:#fff;--fl2:#dfe5f0;--tx:#1b2138;--tx2:#566080;--li:#ccd4e4;--sl:#4353bd;--es:#b4560f;--wi:#13766a;--me:#b52a58;--ok:#1b7446;--warn:#8f5a00;--no:#b3282d;--auf:#fff;color-scheme:light}
 [data-theme=dark]{--bg:#12162a;--fl:#1d2340;--fl2:#2a3154;--tx:#eceffb;--tx2:#a6afd0;--li:#343c63;--sl:#97a5ff;--es:#ffa765;--wi:#5fd0bf;--me:#ff8bb0;--ok:#74d69e;--warn:#f3c063;--no:#ff9292;--auf:#12162a;color-scheme:dark}
+[data-design=mond]{--bg:#e6e9f6;--fl:#fbfbff;--fl2:#d9def2;--tx:#171c3a;--tx2:#505a80;--li:#c5cce6;--sl:#3d4aa8;--es:#a34e0e;--wi:#0f6a60;--me:#a8275a;--ok:#17693f;--warn:#825200;--no:#a92429;--auf:#ffffff;color-scheme:light}
+[data-design=mond][data-theme=dark]{--bg:#0b1026;--fl:#161d3d;--fl2:#232c55;--tx:#f1f2ff;--tx2:#a9b3dc;--li:#2f3a6b;--sl:#f4d98b;--es:#ffab70;--wi:#69d6c6;--me:#ff94b8;--ok:#7bdba4;--warn:#f3c063;--no:#ff9a9a;--auf:#0b1026;color-scheme:dark}
+[data-design=teddy]{--bg:#f6ebdd;--fl:#fffaf3;--fl2:#efdfca;--tx:#3a2618;--tx2:#6f5642;--li:#e0ccb3;--sl:#8a4f24;--es:#a8480f;--wi:#1c6a5c;--me:#a92c50;--ok:#25693a;--warn:#7f4f00;--no:#a92a24;--auf:#ffffff;color-scheme:light}
+[data-design=teddy][data-theme=dark]{--bg:#241811;--fl:#35251b;--fl2:#493427;--tx:#fbf0e2;--tx2:#cdb39b;--li:#5a4232;--sl:#e8b27c;--es:#ff9f66;--wi:#7fd0bb;--me:#ff97ae;--ok:#93d39a;--warn:#f0c266;--no:#ff9c90;--auf:#241811;color-scheme:dark}
+[data-design=stern]{--bg:#fdf4d8;--fl:#fffdf5;--fl2:#f6e8b8;--tx:#2f2508;--tx2:#685823;--li:#e6d69c;--sl:#7a5600;--es:#a3480c;--wi:#126a62;--me:#a82758;--ok:#216a35;--warn:#7c5200;--no:#a92626;--auf:#ffffff;color-scheme:light}
+[data-design=stern][data-theme=dark]{--bg:#1b1433;--fl:#291f4b;--fl2:#3a2d66;--tx:#f8f3ff;--tx2:#bcb0e0;--li:#4a3b7c;--sl:#ffd95e;--es:#ffa870;--wi:#6cd8ca;--me:#ff95c0;--ok:#82dba0;--warn:#f7c65e;--no:#ff9c9c;--auf:#1b1433;color-scheme:dark}
+[data-design=baby]{--bg:#fdeef2;--fl:#fffafb;--fl2:#f8dde5;--tx:#3b1f2b;--tx2:#76505f;--li:#eecbd6;--sl:#a83860;--es:#a3490f;--wi:#156a72;--me:#8a3a9c;--ok:#226a42;--warn:#805000;--no:#ab2529;--auf:#ffffff;color-scheme:light}
+[data-design=baby][data-theme=dark]{--bg:#26161f;--fl:#38222e;--fl2:#4d3040;--tx:#fff0f5;--tx2:#d9b3c3;--li:#5f3d4f;--sl:#ff9fc0;--es:#ffb07a;--wi:#7fd3dc;--me:#dda0f0;--ok:#8ad8a6;--warn:#f3c46c;--no:#ff9d98;--auf:#26161f;color-scheme:dark}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{height:100%}
@@ -72,6 +80,11 @@ h2{font-size:18px;margin:26px 4px 10px}
 .tab th{color:var(--tx2);font-weight:600}
 .tab th:first-child,.tab td:first-child{text-align:left}
 .lauf{font-size:34px;font-weight:700;text-align:center;letter-spacing:-.02em}
+.motiv{display:block;width:100%;aspect-ratio:12/5;object-fit:cover;border-radius:20px;margin:0 0 10px}
+.design{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.design button{background:var(--fl2);border-radius:16px;padding:6px 6px 10px;font-weight:620;border:3px solid transparent}
+.design [aria-pressed=true]{border-color:var(--sl)}
+.design img,.design i{display:block;width:100%;aspect-ratio:5/3;object-fit:cover;border-radius:10px;margin-bottom:6px}
 .alarm{border:2px solid var(--no)}
 .kach{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
 .kach button{background:var(--fl);border-radius:18px;padding:16px;text-align:left;display:flex;flex-direction:column;gap:3px;min-height:112px;min-width:0;overflow-wrap:anywhere}
@@ -118,6 +131,7 @@ label.f input,label.f select,label.f textarea{display:block;width:100%;min-heigh
 <script src="wissen.js"></script>
 <script src="mehr.js"></script>
 <script src="spass.js"></script>
+<script src="bilder.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

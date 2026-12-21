@@ -249,6 +249,11 @@ class MainActivity : Activity() {
             }
         }
 
+        /** Hintergrund hinter Status- und Navigationsleiste passend zum gewählten Design */
+        @JavascriptInterface fun farbe(f: String) {
+            if (Regex("#[0-9a-fA-F]{6}").matches(f)) runOnUiThread { rahmen.setBackgroundColor(Color.parseColor(f)) }
+        }
+
         @JavascriptInterface fun sichern(name: String, text: String): Boolean = try {
             val w = ContentValues().apply {
                 put(MediaStore.MediaColumns.DISPLAY_NAME, name)

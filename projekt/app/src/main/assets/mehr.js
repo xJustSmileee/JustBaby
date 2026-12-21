@@ -221,7 +221,13 @@ function einstHandy(sw) {
 }
 window.babySicher = ok => { melden(ok ? 'Sicherung gespeichert' : 'Sichern hat nicht geklappt'); if (B && B.einst) fEinst(); };
 
+/* ---------- Designs ---------- */
+const DESIGNS = {normal:'Schlicht', mond:'Mond', teddy:'Teddybär', stern:'Sterne', baby:'Baby'};
+const motiv = () => BILDER[D.cfg.design] ? `<img class="motiv" src="${BILDER[D.cfg.design]}" alt="">` : '';
+const designWahl = () => `<p class="sub" style="margin:0 0 8px">Design</p><div class="design">${Object.entries(DESIGNS).map(([k, n]) => `<button data-a="design" data-v="${k}" aria-pressed="${k === D.cfg.design}">${BILDER[k] ? `<img src="${BILDER[k]}" alt="">` : '<i style="background:linear-gradient(135deg,#4353bd 50%,#12162a 50%)"></i>'}${n}</button>`).join('')}</div>`;
+
 const TU_MEHR = {
+  design: v => { if (!DESIGNS[v]) return; D.cfg.design = v; speichern(); fEinst(); },
   seite: v => { seite = v || null; zeigen(); $('#haupt').scrollTop = 0; },
   neuTerm: () => fTerm(), termB: v => fTerm(D.term.find(x => x.id === v)),
   okTerm: () => {

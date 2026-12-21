@@ -32,7 +32,7 @@ const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${PFAD[n]
 // Das gewählte Kind liegt direkt in D (gleiches Format wie früher), weitere Kinder in D.andere.
 const FELDER = ['kid', 'baby', 'still', 'ev', 'meds', 'done', 'abst', 'mess', 'notiz', 'male', 'kost', 'term', 'zahn'];
 const KIND = () => ({kid:neuId(), baby:null, still:null, ev:[], meds:[], done:{}, abst:{essen:0, windel:0}, mess:[], notiz:[], male:[], kost:[], term:[], zahn:{}});
-const LEER = () => ({v:1, ...KIND(), andere:[], listen:startListen(), milch:[], ich:{ev:[], meds:[], wasser:{tag:'', n:0}, stim:{}}, cfg:{essen:0, windel:0, rS:true, rE:true, rW:true, rM:true, still:true, ruhe:true, widget:true, auto:true, von:'21:00', bis:'06:00', thema:'auto'}});
+const LEER = () => ({v:1, ...KIND(), andere:[], listen:startListen(), milch:[], ich:{ev:[], meds:[], wasser:{tag:'', n:0}, stim:{}}, cfg:{essen:0, windel:0, rS:true, rE:true, rW:true, rM:true, still:true, ruhe:true, widget:true, auto:true, von:'21:00', bis:'06:00', thema:'auto', design:'normal'}});
 const nurKind = o => Object.fromEntries(FELDER.map(f => [f, o[f]]));
 const istZeit = s => /^([01]\d|2[0-3]):[0-5]\d$/.test(s), istTag = s => /^\d{4}-\d\d-\d\d$/.test(s);
 function normKind(o) {
@@ -62,6 +62,7 @@ function normal(o) {
   l.andere = (Array.isArray(o.andere) ? o.andere : []).map(normKind).filter(x => x && x.baby && x.kid !== l.kid);
   normMehr(l, o);
   if (o.cfg) for (const f in l.cfg) if (typeof o.cfg[f] === typeof l.cfg[f]) l.cfg[f] = o.cfg[f];
+  if (!DESIGNS[l.cfg.design]) l.cfg.design = 'normal';
   return l;
 }
 function laden() {
@@ -253,7 +254,9 @@ const FK = {li:'Brust links', re:'Brust rechts', fl:'Flasche', br:'Brei oder Ess
 function thema() {
   const dk = D.cfg.thema === 'dunkel' || (D.cfg.thema === 'auto' && matchMedia('(prefers-color-scheme:dark)').matches);
   document.documentElement.dataset.theme = dk ? 'dark' : 'light';
+  document.documentElement.dataset.design = D.cfg.design;
   if (N) N.thema(dk);
+  if (kann('farbe')) N.farbe(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
 }
 const istDunkel = () => document.documentElement.dataset.theme === 'dark';
 const themaKnopf = () => `<button class="ib" data-a="dunkel" aria-label="${istDunkel() ? 'Helle Ansicht einschalten' : 'Dunkle Ansicht einschalten'}">${ic(istDunkel() ? 'sonne' : 'mond')}</button>`;
@@ -315,7 +318,7 @@ function heute() {
   const n = naechste(), s = laeuft(), e = letzte('e'), w = letzte('w');
   let o = '';
   if (N && !N.darfMelden()) o += `<div class="hin"><b>Erinnerungen sind aus</b><br>Ohne deine Erlaubnis kann dich die App nicht an Essen oder Medikamente erinnern.<br><button class="kn" style="margin-top:10px;background:var(--fl)" data-a="erlauben">Erlauben</button></div>`;
-  o += uhrbild(n);
+  o += motiv() + uhrbild(n);
   o += `<button class="big" style="margin-top:6px" data-a="${s ? 'wach' : 'schlaf'}">${ic(s ? 'sonne' : 'mond')}${s ? 'Ist aufgewacht' : 'Schläft jetzt ein'}</button>`;
   const fw = letzte('f'), rat = fw && Date.now() - fw.a < 12 * STD ? fieberRat(fw) : null;
   if (rat && rat.stufe === 'n') o += `<div class="hin alarm"><b class="spaet">${grad(fw.c)}, gemessen ${vor(fw)}</b><br>${rat.text}</div>`;
@@ -609,7 +612,7 @@ function fEinst() {
   <h2>Abstände</h2><label class="f">Zwischen den Mahlzeiten${op('essen', D.abst.essen, stufe(ESSEN, alter().m)[1])}</label><label class="f">Zwischen den Windeln${op('windel', D.abst.windel, stufe(WINDEL, alter().m)[1])}</label>
   <p class="sub">Schlaf: ungefähr alle ${kurz(w.min * MIN)}. ${w.gelernt ? 'Eure letzten 7 Tage sind schon eingerechnet.' : 'Nach ein paar Tagen lernt die App euren eigenen Rhythmus und die üblichen Uhrzeiten dazu.'} Hunger- und Müdigkeitszeichen gehen immer vor.</p>
   ${einstHandy(sw)}
-  <h2>Aussehen</h2><label class="f">Farben<select id="thema" data-c="thema">${[['auto','Wie das Handy'],['hell','Hell'],['dunkel','Dunkel']].map(([a, b]) => `<option value="${a}" ${c.thema === a ? 'selected' : ''}>${b}</option>`).join('')}</select></label>
+  <h2>Aussehen</h2>${designWahl()}<label class="f">Hell oder dunkel<select id="thema" data-c="thema">${[['auto','Wie das Handy'],['hell','Hell'],['dunkel','Dunkel']].map(([a, b]) => `<option value="${a}" ${c.thema === a ? 'selected' : ''}>${b}</option>`).join('')}</select></label>
   <h2>Daten</h2><button class="big zw" data-a="export">Sicherung speichern</button><button class="big zw" data-a="importieren">Sicherung wiederherstellen</button><button class="big zw" data-a="alles">Alles löschen</button><h2>Version ${VERSION}</h2>${N ? '<button class="big zw" data-a="update">Nach Update suchen</button>' : ''}<button class="big" style="margin-top:22px" data-a="zu">Fertig</button>`, {einst:true});
   $('#blatt').scrollTop = oben;
 }

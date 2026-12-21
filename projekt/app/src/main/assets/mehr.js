@@ -211,12 +211,12 @@ function widgetDaten() {
 }
 function einstHandy(sw) {
   if (!N) return '';
-  if (!kann('widget')) return '<h2>Widget, Fotos und automatische Sicherung</h2><p class="hin">Dafür brauchst du einmal die neue APK (Version 2.0). Installiere sie einfach über diese App, deine Einträge bleiben erhalten.</p>';
+  if (!kann('sicherStand')) return '<h2>Widget, Fotos und automatische Sicherung</h2><p class="hin">Dafür brauchst du einmal die neue APK (Version 2.0). Installiere sie einfach über diese App, deine Einträge bleiben erhalten.</p>';
   let s = {}; try { s = JSON.parse(N.sicherStand()); } catch (e) {}
   const z = t => t ? `${tagName(t)}, ${uhr(t)} Uhr` : 'noch keine';
-  return `<h2>Widget</h2>${sw('widget', 'Widget erlauben', 'Ausschalten entfernt es vom Startbildschirm')}${D.cfg.widget ? '<button class="big zw" style="margin-top:12px" data-a="widgetNeu">Widget auf den Startbildschirm legen</button>' : ''}
-  <h2>Automatische Sicherung</h2>${sw('auto', 'Jeden Tag sichern', 'Auf dem Handy unter Dokumente, JustBaby. Letzte: ' + z(s.lokal))}
-  <p class="hin">Geht das Handy kaputt, hilft nur eine Sicherung an einem anderen Ort. Wähl dafür zum Beispiel <b>Google Drive</b>. Dann liegen die Einträge auch dort in deinem Konto. Fotos sind nicht dabei.${s.ort ? `<br><br>Zweiter Ort: <b>${esc(s.ort)}</b>, letzte Sicherung: ${z(s.ortTs)}${s.fehler ? '<br><b class="spaet">Die letzte Sicherung dorthin hat nicht geklappt.</b>' : ''}` : ''}</p>
+  return `${kann('widget') ? `<h2>Widget</h2>${sw('widget', 'Widget erlauben', 'Ausschalten entfernt es vom Startbildschirm')}${D.cfg.widget ? '<button class="big zw" style="margin-top:12px" data-a="widgetNeu">Widget auf den Startbildschirm legen</button>' : ''}` : ''}
+  <h2>Automatische Sicherung</h2>${sw('auto', 'Jeden Tag sichern', (N.ios ? 'In der App „Dateien“ unter Auf meinem iPhone, JustBaby. Letzte: ' : 'Auf dem Handy unter Dokumente, JustBaby. Letzte: ') + z(s.lokal))}
+  <p class="hin">Geht das Handy kaputt, hilft nur eine Sicherung an einem anderen Ort. Wähl dafür zum Beispiel <b>${N.ios ? 'iCloud Drive' : 'Google Drive'}</b>. Dann liegen die Einträge auch dort in deinem Konto. Fotos sind nicht dabei.${s.ort ? `<br><br>Zweiter Ort: <b>${esc(s.ort)}</b>, letzte Sicherung: ${z(s.ortTs)}${s.fehler ? '<br><b class="spaet">Die letzte Sicherung dorthin hat nicht geklappt.</b>' : ''}` : ''}</p>
   <button class="big zw" data-a="ortNeu">${s.ort ? 'Anderen Ort wählen' : 'Zweiten Ort wählen'}</button>${s.ort ? '<button class="big zw" data-a="ortWeg">Zweiten Ort nicht mehr nutzen</button>' : ''}`;
 }
 window.babySicher = ok => { melden(ok ? 'Sicherung gespeichert' : 'Sichern hat nicht geklappt'); if (B && B.einst) fEinst(); };

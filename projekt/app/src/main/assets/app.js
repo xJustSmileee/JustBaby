@@ -740,7 +740,7 @@ const TU = {
   probe: () => { if (!N.darfMelden()) return N.erlauben(); N.probe(); melden('In 10 Sekunden kommt eine Test-Erinnerung'); },
   export: () => {
     const t = JSON.stringify(D), n = 'JustBaby-' + iso(Date.now()) + '-' + uhr(Date.now()).replace(':', '') + '.json';
-    if (N) return melden(N.sichern(n, t) ? 'Gespeichert unter Dokumente, JustBaby. Fotos sind nicht dabei' : 'Sichern hat nicht geklappt');
+    if (N) return melden(N.sichern(n, t) ? (N.ios ? 'Gespeichert in „Dateien“ unter JustBaby. Fotos sind nicht dabei' : 'Gespeichert unter Dokumente, JustBaby. Fotos sind nicht dabei') : 'Sichern hat nicht geklappt');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t])); a.download = n; a.click();
   },
   importieren: () => { if (N) return N.oeffnen(); const i = document.createElement('input'); i.type = 'file'; i.onchange = async () => babyImport(await i.files[0].text()); i.click(); },

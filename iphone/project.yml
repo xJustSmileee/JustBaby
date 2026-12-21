@@ -1,0 +1,41 @@
+name: JustBaby
+options: {deploymentTarget: {iOS: "16.0"}, developmentLanguage: de}
+settings:
+  base: {SWIFT_VERSION: "5.0", TARGETED_DEVICE_FAMILY: "1", MARKETING_VERSION: "$(JB_VERSION)", CURRENT_PROJECT_VERSION: "$(JB_BAU)", JB_VERSION: "0.0", JB_BAU: "1"}
+targets:
+  JustBaby:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - {path: ../JustBaby.html, buildPhase: resources}
+    settings:
+      base: {PRODUCT_BUNDLE_IDENTIFIER: io.github.xjustsmileee.justbaby, ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon}
+    info:
+      path: Erzeugt/Info.plist
+      properties:
+        CFBundleDisplayName: JustBaby
+        CFBundleDevelopmentRegion: de
+        CFBundleLocalizations: [de]
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        UILaunchScreen: {}
+        UIApplicationSceneManifest: {UIApplicationSupportsMultipleScenes: false}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        ITSAppUsesNonExemptEncryption: false
+  Tests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - Tests
+      - {path: ../justbaby.update, buildPhase: resources}
+    dependencies: [{target: JustBaby}]
+    settings:
+      base: {PRODUCT_BUNDLE_IDENTIFIER: io.github.xjustsmileee.justbaby.tests, GENERATE_INFOPLIST_FILE: YES}
+schemes:
+  JustBaby:
+    build: {targets: {JustBaby: all}}
+    test: {targets: [Tests], config: Debug}
+    archive: {config: Release}

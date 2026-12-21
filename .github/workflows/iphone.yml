@@ -1,0 +1,53 @@
+name: iPhone-App
+on:
+  workflow_dispatch:
+    inputs:
+      testflight: {description: An TestFlight schicken, type: boolean, default: false}
+  push:
+    paths: ['iphone/**', '.github/workflows/iphone.yml']
+permissions: {contents: read}
+jobs:
+  pruefen:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen && cd iphone && xcodegen
+      - name: Testen
+        working-directory: iphone
+        run: |
+          xcodebuild -version
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; l=[d for r,v in sorted(json.load(sys.stdin)['devices'].items()) if 'iOS' in r for d in v if d['name'].startswith('iPhone')]; print(l[-1]['udid'])")
+          xcrun simctl boot "$ID" || true
+          xcodebuild test -project JustBaby.xcodeproj -scheme JustBaby -destination "id=$ID" -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO -quiet
+          xcrun simctl launch "$ID" io.github.xjustsmileee.justbaby || true
+          sleep 6; xcrun simctl io "$ID" screenshot /tmp/justbaby-bilder/echt.png || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: bilder, path: /tmp/justbaby-bilder, retention-days: 7}
+  testflight:
+    if: github.event_name == 'workflow_dispatch' && inputs.testflight
+    needs: pruefen
+    runs-on: macos-26
+    timeout-minutes: 40
+    env:
+      SCHLUESSEL: ${{ secrets.APPLE_SCHLUESSEL }}
+      SCHLUESSEL_ID: ${{ secrets.APPLE_SCHLUESSEL_ID }}
+      AUSSTELLER: ${{ secrets.APPLE_AUSSTELLER }}
+      TEAM: ${{ secrets.APPLE_TEAM }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen && cd iphone && xcodegen
+      - name: Bauen und hochladen
+        working-directory: iphone
+        run: |
+          printf '%s' "$SCHLUESSEL" > "$RUNNER_TEMP/k.p8"
+          trap 'rm -f "$RUNNER_TEMP/k.p8"' EXIT
+          V=$(sed -n 's/.*app-version" content="\([^"]*\)".*/\1/p' ../JustBaby.html | head -1)
+          A=(-allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/k.p8" -authenticationKeyID "$SCHLUESSEL_ID" -authenticationKeyIssuerID "$AUSSTELLER")
+          xcodebuild archive -quiet -project JustBaby.xcodeproj -scheme JustBaby -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/a.xcarchive" DEVELOPMENT_TEAM="$TEAM" JB_VERSION="$V" JB_BAU="$GITHUB_RUN_NUMBER" "${A[@]}"
+          plutil -create xml1 "$RUNNER_TEMP/e.plist"
+          plutil -insert method -string app-store-connect "$RUNNER_TEMP/e.plist"
+          plutil -insert destination -string upload "$RUNNER_TEMP/e.plist"
+          plutil -insert teamID -string "$TEAM" "$RUNNER_TEMP/e.plist"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/a.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/e.plist" -exportPath "$RUNNER_TEMP/e" "${A[@]}"

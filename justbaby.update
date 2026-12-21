@@ -1,10 +1,10 @@
-hh5JvAzLLj7kFOe3CCB71Qn/ZpeFpJ8OkzC6JqqKoEChfGaphqTnRFlHhxXJqwf02haFU3GoWnXOXN+bT0l1SArWNc0FApk4vb/KaXEonygTxVo0wv8vpLkQUkk35F3KTwS+3Iy+nHDJ+YRDM1t4tcJ7wcmowESfXhAncv6UlTGDAO4yPjMmCahUDlKmGKjJuFj2YUt+NS80RNC2xARcNPguZQKiNhVAIGbi+0OgkKxJVC/WkRVTeoDEVjtaYldS0f4lRpIEw2lzWvUWXRninjWbdzF/tkeOfKSYk7sNq3a1vo20YmDiJzoNsFkxW5QzaUdU0zgrqdkmC8mRi2YutHnHfj8zNYPLvP9/G4QzzD+w9jwVsBt/u/27C8vZfTzRjGGLsCQLKBNs27ZibDhJSMW/Blsqup7EV22sKbTkbSPX2r9GKTzCzAmKhnwMRIZiGuo0McTKHiOV2PvVRJ1mWxYvWaLqSgcadJ/hxc+kMVQKZsEST6FRt/gLSX0y+BOr8NKz1o++AeSYHOLH1UMupJkoh77TmHIRDs4lNoHnXuaxgbxqucexn2PfY9MNZ2PAmea8z083aV73DV+ZBv/ADhbKtpve3oQqbqF0LpCqfryx10URLRMltzhtpUso/U8NVDgC16wRobS1VqBlvlxlejST5mow7NZVLCbmzWDJz3k=
+q2EZYt4qRpu6zPzj4chB4SfEJ4lsTKgjFoYiYavQB1pEl3ZK62FwbCSFfP5UqSuiFJdnJTQX7Q/YV7sT3sqZioeQdapwFCQcQzO+riBQPpf1FLehIpcuvSLiSJOm7ej//NKcrvgGs3ZUkyJnPXiOJBMSMdNpeTaZ4mk2mzB4V/K7KfjGi1LVz8oNaEWcsvS+lAECQS/1PIt4JhXcf8bJzzBncClsBysFHeATu2MQ8s18MXRxEBvbQE2ehXh/veQ5Px9do1OyAlzgcHIH1i/+t0aioAJPsoy1cRkPVcvZcoTgQnKD9rBw88DMH4nFisD79lTG0NQQekVOBQu2i0O9EFJha9b5fYjozt/ldWxSm+4YCgr6X5oONQ68NkFYmrHPMR+FF43YNs9QDZxvXEafyT5I2iKIf7jhQq7U45RPRfUi1l/tcjY2TuaKvUyOicPTSJD3shOZHNaeJN6F11MZx5XhP2Cue/QDMzF7D3gzZekUZ7+nZbMj2kYerDibqUzSJjbAjhkBjxcUEy33Zw3N+MSLPYrxxgVoj6YvIm87oxGQ75HLSC3YVpRTOC2uU1NRbZ0pQXHMxC5VyAGKxvuqwNQSgWpuTumJ0Z1a4HXmL7RpSOfqYBHSOb+DyIPe7gSBQdd3WjoVINMJRXtPnAVF3pVNnLcy55we1Sj8sL87+lE=
 <!DOCTYPE html>
 <html lang="de">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="2.3">
+<meta name="app-version" content="2.4">
 <meta name="app-native" content="1">
 <title>JustBaby</title>
 <style>
@@ -500,12 +500,12 @@ function widgetDaten() {
 }
 function einstHandy(sw) {
   if (!N) return '';
-  if (!kann('widget')) return '<h2>Widget, Fotos und automatische Sicherung</h2><p class="hin">Dafür brauchst du einmal die neue APK (Version 2.0). Installiere sie einfach über diese App, deine Einträge bleiben erhalten.</p>';
+  if (!kann('sicherStand')) return '<h2>Widget, Fotos und automatische Sicherung</h2><p class="hin">Dafür brauchst du einmal die neue APK (Version 2.0). Installiere sie einfach über diese App, deine Einträge bleiben erhalten.</p>';
   let s = {}; try { s = JSON.parse(N.sicherStand()); } catch (e) {}
   const z = t => t ? `${tagName(t)}, ${uhr(t)} Uhr` : 'noch keine';
-  return `<h2>Widget</h2>${sw('widget', 'Widget erlauben', 'Ausschalten entfernt es vom Startbildschirm')}${D.cfg.widget ? '<button class="big zw" style="margin-top:12px" data-a="widgetNeu">Widget auf den Startbildschirm legen</button>' : ''}
-  <h2>Automatische Sicherung</h2>${sw('auto', 'Jeden Tag sichern', 'Auf dem Handy unter Dokumente, JustBaby. Letzte: ' + z(s.lokal))}
-  <p class="hin">Geht das Handy kaputt, hilft nur eine Sicherung an einem anderen Ort. Wähl dafür zum Beispiel <b>Google Drive</b>. Dann liegen die Einträge auch dort in deinem Konto. Fotos sind nicht dabei.${s.ort ? `<br><br>Zweiter Ort: <b>${esc(s.ort)}</b>, letzte Sicherung: ${z(s.ortTs)}${s.fehler ? '<br><b class="spaet">Die letzte Sicherung dorthin hat nicht geklappt.</b>' : ''}` : ''}</p>
+  return `${kann('widget') ? `<h2>Widget</h2>${sw('widget', 'Widget erlauben', 'Ausschalten entfernt es vom Startbildschirm')}${D.cfg.widget ? '<button class="big zw" style="margin-top:12px" data-a="widgetNeu">Widget auf den Startbildschirm legen</button>' : ''}` : ''}
+  <h2>Automatische Sicherung</h2>${sw('auto', 'Jeden Tag sichern', (N.ios ? 'In der App „Dateien“ unter Auf meinem iPhone, JustBaby. Letzte: ' : 'Auf dem Handy unter Dokumente, JustBaby. Letzte: ') + z(s.lokal))}
+  <p class="hin">Geht das Handy kaputt, hilft nur eine Sicherung an einem anderen Ort. Wähl dafür zum Beispiel <b>${N.ios ? 'iCloud Drive' : 'Google Drive'}</b>. Dann liegen die Einträge auch dort in deinem Konto. Fotos sind nicht dabei.${s.ort ? `<br><br>Zweiter Ort: <b>${esc(s.ort)}</b>, letzte Sicherung: ${z(s.ortTs)}${s.fehler ? '<br><b class="spaet">Die letzte Sicherung dorthin hat nicht geklappt.</b>' : ''}` : ''}</p>
   <button class="big zw" data-a="ortNeu">${s.ort ? 'Anderen Ort wählen' : 'Zweiten Ort wählen'}</button>${s.ort ? '<button class="big zw" data-a="ortWeg">Zweiten Ort nicht mehr nutzen</button>' : ''}`;
 }
 window.babySicher = ok => { melden(ok ? 'Sicherung gespeichert' : 'Sichern hat nicht geklappt'); if (B && B.einst) fEinst(); };
@@ -1425,7 +1425,7 @@ const TU = {
   probe: () => { if (!N.darfMelden()) return N.erlauben(); N.probe(); melden('In 10 Sekunden kommt eine Test-Erinnerung'); },
   export: () => {
     const t = JSON.stringify(D), n = 'JustBaby-' + iso(Date.now()) + '-' + uhr(Date.now()).replace(':', '') + '.json';
-    if (N) return melden(N.sichern(n, t) ? 'Gespeichert unter Dokumente, JustBaby. Fotos sind nicht dabei' : 'Sichern hat nicht geklappt');
+    if (N) return melden(N.sichern(n, t) ? (N.ios ? 'Gespeichert in „Dateien“ unter JustBaby. Fotos sind nicht dabei' : 'Gespeichert unter Dokumente, JustBaby. Fotos sind nicht dabei') : 'Sichern hat nicht geklappt');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t])); a.download = n; a.click();
   },
   importieren: () => { if (N) return N.oeffnen(); const i = document.createElement('input'); i.type = 'file'; i.onchange = async () => babyImport(await i.files[0].text()); i.click(); },

@@ -6,3 +6,6 @@ build/
 .gradle/
 .kotlin/
 local.properties
+iphone/*.xcodeproj/
+iphone/Erzeugt/
+*.p8

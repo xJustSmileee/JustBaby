@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="1.6">
+<meta name="app-version" content="1.7">
 <meta name="app-native" content="1">
 <title>JustBaby</title>
 <style>
@@ -26,7 +26,9 @@ main{flex:1;overflow-y:auto;overscroll-behavior:contain}
 .in{max-width:560px;margin:0 auto;padding:8px 16px 28px}
 nav{display:flex;background:var(--fl);border-top:1px solid var(--li)}
 nav div{display:flex;max-width:560px;width:100%;margin:0 auto}
-nav button{flex:1;padding:8px 0 10px;display:grid;justify-items:center;gap:2px;font-size:13px;color:var(--tx2)}
+#kinder{max-width:560px;width:100%;margin:0 auto;padding:6px 16px 0;flex:none}
+#kinder .chips{margin-bottom:4px}
+nav button{flex:1;min-width:0;padding:8px 0 10px;display:grid;justify-items:center;gap:2px;font-size:13px;color:var(--tx2)}
 nav button[aria-current]{color:var(--sl);font-weight:650}
 h2{font-size:18px;margin:26px 4px 10px}
 .box{background:var(--fl);border-radius:18px;overflow:hidden}
@@ -70,7 +72,8 @@ h2{font-size:18px;margin:26px 4px 10px}
 #blatt{background:var(--fl);width:100%;max-width:560px;max-height:92%;overflow-y:auto;overscroll-behavior:contain;border-radius:24px 24px 0 0;padding:20px 20px 24px}
 #blatt h3{font-size:20px;margin-bottom:12px;overflow-wrap:anywhere}
 label.f{display:block;margin:14px 0;font-size:15px;color:var(--tx2)}
-label.f input,label.f select{display:block;width:100%;min-height:50px;margin-top:5px;border:1px solid var(--li);border-radius:12px;background:var(--bg);color:var(--tx);padding:8px 13px;font-size:17px}
+label.f textarea{resize:vertical;min-height:110px}
+label.f input,label.f select,label.f textarea{display:block;width:100%;min-height:50px;margin-top:5px;border:1px solid var(--li);border-radius:12px;background:var(--bg);color:var(--tx);padding:8px 13px;font-size:17px}
 .zwei{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .zwei label.f{margin:0}
 .feh{color:var(--no);font-size:15px;min-height:22px;margin:8px 0}
@@ -90,6 +93,7 @@ label.f input,label.f select{display:block;width:100%;min-height:50px;margin-top
 </head>
 <body>
 <header id="kopf"></header>
+<div id="kinder" hidden></div>
 <main id="haupt"><div class="in" id="inhalt"></div></main>
 <nav id="nav" aria-label="Bereiche"><div></div></nav>
 <div id="dunkel"><div id="blatt" role="dialog" aria-modal="true"></div></div>

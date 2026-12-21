@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="1.6">
+<meta name="app-version" content="1.7">
 <meta name="app-native" content="1">
 <title>JustBaby</title>
 <style>
@@ -26,7 +26,9 @@ main{flex:1;overflow-y:auto;overscroll-behavior:contain}
 .in{max-width:560px;margin:0 auto;padding:8px 16px 28px}
 nav{display:flex;background:var(--fl);border-top:1px solid var(--li)}
 nav div{display:flex;max-width:560px;width:100%;margin:0 auto}
-nav button{flex:1;padding:8px 0 10px;display:grid;justify-items:center;gap:2px;font-size:13px;color:var(--tx2)}
+#kinder{max-width:560px;width:100%;margin:0 auto;padding:6px 16px 0;flex:none}
+#kinder .chips{margin-bottom:4px}
+nav button{flex:1;min-width:0;padding:8px 0 10px;display:grid;justify-items:center;gap:2px;font-size:13px;color:var(--tx2)}
 nav button[aria-current]{color:var(--sl);font-weight:650}
 h2{font-size:18px;margin:26px 4px 10px}
 .box{background:var(--fl);border-radius:18px;overflow:hidden}
@@ -70,7 +72,8 @@ h2{font-size:18px;margin:26px 4px 10px}
 #blatt{background:var(--fl);width:100%;max-width:560px;max-height:92%;overflow-y:auto;overscroll-behavior:contain;border-radius:24px 24px 0 0;padding:20px 20px 24px}
 #blatt h3{font-size:20px;margin-bottom:12px;overflow-wrap:anywhere}
 label.f{display:block;margin:14px 0;font-size:15px;color:var(--tx2)}
-label.f input,label.f select{display:block;width:100%;min-height:50px;margin-top:5px;border:1px solid var(--li);border-radius:12px;background:var(--bg);color:var(--tx);padding:8px 13px;font-size:17px}
+label.f textarea{resize:vertical;min-height:110px}
+label.f input,label.f select,label.f textarea{display:block;width:100%;min-height:50px;margin-top:5px;border:1px solid var(--li);border-radius:12px;background:var(--bg);color:var(--tx);padding:8px 13px;font-size:17px}
 .zwei{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .zwei label.f{margin:0}
 .feh{color:var(--no);font-size:15px;min-height:22px;margin:8px 0}
@@ -90,6 +93,7 @@ label.f input,label.f select{display:block;width:100%;min-height:50px;margin-top
 </head>
 <body>
 <header id="kopf"></header>
+<div id="kinder" hidden></div>
 <main id="haupt"><div class="in" id="inhalt"></div></main>
 <nav id="nav" aria-label="Bereiche"><div></div></nav>
 <div id="dunkel"><div id="blatt" role="dialog" aria-modal="true"></div></div>
@@ -228,6 +232,7 @@ const TERMINE = [
 'use strict';
 const N = window.BabyNative || null, MIN = 6e4, STD = 36e5, $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const VERTR = {g:'Gut vertragen', n:'Mag es nicht', u:'Bin unsicher', r:'Nicht vertragen'};
 const VERSION = $('meta[name=app-version]').content;
 const neuId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const p2 = n => String(n).padStart(2, '0');
@@ -241,25 +246,46 @@ const PFAD = {
  verlauf:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
  rad:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
  termin:'<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/>',
+ herz:'<path d="M12 20s-8-5-8-11a4.500 4.500 0 0 1 8-2.800A4.500 4.500 0 0 1 20 9c0 6-8 11-8 11z"/>',
+ waage:'<path d="M4 20V9l8-5 8 5v11zM8 16a4 4 0 0 1 8 0zM12 16l1.500-2.500"/>',
+ loeffel:'<path d="M12 12v9M12 12c-2.500 0-4-2-4-4.500S9.500 3 12 3s4 2 4 4.500S14.500 12 12 12z"/>',
+ stift:'<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>',
  thermo:'<path d="M14 14V5a2 2 0 0 0-4 0v9a4 4 0 1 0 4 0zM12 9v8"/>',
  plus:'<path d="M12 5v14M5 12h14"/>', haken:'<path d="M5 13l4 4L19 7"/>'
 };
 const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${PFAD[n]}</svg>`;
 
 /* ---------- Daten ---------- */
-const LEER = () => ({v:1, baby:null, still:null, ev:[], meds:[], done:{}, cfg:{essen:0, windel:0, rS:true, rE:true, rW:true, rM:true, still:true, ruhe:true, von:'21:00', bis:'06:00', thema:'auto'}});
+// Das gewählte Kind liegt direkt in D (gleiches Format wie früher), weitere Kinder in D.andere.
+const FELDER = ['kid', 'baby', 'still', 'ev', 'meds', 'done', 'abst', 'mess', 'notiz', 'male', 'kost'];
+const KIND = () => ({kid:neuId(), baby:null, still:null, ev:[], meds:[], done:{}, abst:{essen:0, windel:0}, mess:[], notiz:[], male:[], kost:[]});
+const LEER = () => ({v:1, ...KIND(), andere:[], cfg:{essen:0, windel:0, rS:true, rE:true, rW:true, rM:true, still:true, ruhe:true, von:'21:00', bis:'06:00', thema:'auto'}});
+const nurKind = o => Object.fromEntries(FELDER.map(f => [f, o[f]]));
 const istZeit = s => /^([01]\d|2[0-3]):[0-5]\d$/.test(s), istTag = s => /^\d{4}-\d\d-\d\d$/.test(s);
-function normal(o) {
+function normKind(o) {
   if (!o || typeof o !== 'object' || !Array.isArray(o.ev) || !Array.isArray(o.meds)) return null;
-  const l = LEER(), zahl = Number.isFinite;
-  if (o.baby && istTag(o.baby.geb)) l.baby = {name:String(o.baby.name || 'Baby').slice(0, 40), geb:o.baby.geb};
+  const l = KIND(), zahl = Number.isFinite, liste = (x, ok, neu) => (Array.isArray(x) ? x : []).filter(e => e && zahl(e.a) && ok(e)).map(e => ({id:String(e.id || neuId()), a:e.a, ...neu(e)})), txt = (x, n) => String(x || '').slice(0, n);
+  if (/^[a-z0-9]{4,30}$/.test(o.kid || '')) l.kid = o.kid;
+  if (o.baby && istTag(o.baby.geb)) l.baby = {name:txt(o.baby.name || 'Baby', 40), geb:o.baby.geb};
   l.ev = o.ev.filter(e => e && ['s','e','w','m','f'].includes(e.t) && zahl(e.a) && (e.t !== 'f' || (e.c >= 34 && e.c <= 43))).map(e => ({...e, id:String(e.id || neuId()), b: zahl(e.b) ? e.b : null}));
   l.meds = o.meds.filter(m => m && m.name && (m.art === 'fest' ? Array.isArray(m.zeiten) && m.zeiten.length && m.zeiten.every(istZeit) && istTag(m.start) : m.abstand > 0 && m.max > 0))
     .map(m => ({...m, id:String(m.id || neuId()), alle:Math.max(1, parseInt(m.alle) || 1), ende: istTag(m.ende || '') ? m.ende : '', neu: m.neu || 0}));
   const st = o.still;
   if (st && ['li','re'].includes(st.k) && [st.a, st.seit, st.li, st.re].every(zahl)) l.still = {a:st.a, k:st.k, seit:st.seit, li:st.li, re:st.re};
   if (o.done && typeof o.done === 'object') l.done = o.done;
-  if (o.cfg) for (const k in l.cfg) if (typeof o.cfg[k] === typeof l.cfg[k]) l.cfg[k] = o.cfg[k];
+  const ab = o.abst || o.cfg || {};
+  for (const f of ['essen', 'windel']) if (zahl(ab[f]) && ab[f] > 0) l.abst[f] = ab[f];
+  l.mess = liste(o.mess, e => e.kg > 0 || e.cm > 0 || e.ku > 0, e => ({kg:+e.kg || 0, cm:+e.cm || 0, ku:+e.ku || 0}));
+  l.notiz = liste(o.notiz, e => e.n, e => ({n:txt(e.n, 1000), ok:!!e.ok}));
+  l.male = liste(o.male, e => e.n, e => ({n:txt(e.n, 80)}));
+  l.kost = liste(o.kost, e => e.n, e => ({n:txt(e.n, 60), v:VERTR[e.v] ? e.v : 'g', txt:txt(e.txt, 300)}));
+  return l;
+}
+function normal(o) {
+  const k = normKind(o); if (!k) return null;
+  const l = {...LEER(), ...k};
+  l.andere = (Array.isArray(o.andere) ? o.andere : []).map(normKind).filter(x => x && x.baby && x.kid !== l.kid);
+  if (o.cfg) for (const f in l.cfg) if (typeof o.cfg[f] === typeof l.cfg[f]) l.cfg[f] = o.cfg[f];
   return l;
 }
 function laden() {
@@ -271,6 +297,7 @@ function laden() {
 let D = laden();
 function speichern() {
   D.ev.sort((x, y) => y.a - x.a);
+  for (const f of ['mess', 'male', 'kost', 'notiz']) D[f].sort((x, y) => y.a - x.a);
   const j = JSON.stringify(D);
   let ok = true;
   try { localStorage.setItem('babytakt', j); } catch (e) { ok = !!N; }
@@ -310,6 +337,7 @@ function alterText() {
   if (t) x.push(wort(t, 'Tag', 'Tage'));
   return x.join(', ') + ' alt';
 }
+const alterAm = t => { const {m, t:d, ges} = alter(t), j = Math.floor(m / 12); if (!ges) return 'am Tag der Geburt'; return 'mit ' + (m < 1 ? wort(ges, 'Tag', 'Tagen') : m < 24 ? wort(m, 'Monat', 'Monaten') + (d ? ' und ' + wort(d, 'Tag', 'Tagen') : '') : wort(j, 'Jahr', 'Jahren') + (m % 12 ? ' und ' + wort(m % 12, 'Monat', 'Monaten') : '')); };
 const stufe = (tab, m) => tab.filter(x => x[0] <= m).pop();
 
 /* ---------- Vorhersagen ---------- */
@@ -324,7 +352,7 @@ function wachzeit() {
   return {min:Math.min(hi, Math.max(lo, (mitte + l[l.length >> 1]) / 2)), lo, hi, gelernt:true};
 }
 function inRuhe(t) { const {von, bis} = D.cfg, u = uhr(t); return von <= bis ? u >= von && u < bis : u >= von || u < bis; }
-const essenMin = () => D.cfg.essen || stufe(ESSEN, alter().m)[1], windelMin = () => D.cfg.windel || stufe(WINDEL, alter().m)[1];
+const essenMin = () => D.abst.essen || stufe(ESSEN, alter().m)[1], windelMin = () => D.abst.windel || stufe(WINDEL, alter().m)[1];
 // Übliche Schlafzeiten: Uhrzeiten, zu denen das Baby in den letzten 10 Tagen an mehreren Tagen eingeschlafen ist.
 const abst = (a, b) => { const d = Math.abs(a - b) % 1440; return Math.min(d, 1440 - d); };
 const mittig = l => [...l].sort((a, b) => a - b)[l.length >> 1];
@@ -401,7 +429,7 @@ function warnung(m, slot) {
 }
 
 /* ---------- Erinnerungen ---------- */
-function plan() {
+function planKind() {
   const l = [], j = Date.now(); if (!D.baby) return l;
   const n = naechste(), c = D.cfg, name = D.baby.name;
   const dazu = (id, at, title, body) => { if (at > j) l.push({id, tag:id, at, title, body, ch:'baby', rep:0, until:0}); };
@@ -423,12 +451,18 @@ function plan() {
   }
   return l;
 }
+// Rechnet kurz mit den Daten eines anderen Kindes
+function mitKind(k, fn) { const alt = D; D = {...k, andere:alt.andere, cfg:alt.cfg}; try { return fn(); } finally { D = alt; } }
+function plan() {
+  const eins = () => planKind().map(x => ({...x, id:x.id + '-' + D.kid, tag:x.tag + '-' + D.kid, title: D.andere.length && !x.title.includes(D.baby.name) ? D.baby.name + ': ' + x.title : x.title}));
+  return [...eins(), ...D.andere.flatMap(k => mitKind(k, eins))];
+}
 function planen() { if (N) try { N.planen(JSON.stringify(plan())); } catch (e) {} }
-const weg = tag => { if (N) N.wegraeumen(tag); };
+const weg = tag => { if (N) N.wegraeumen(tag + '-' + D.kid); };
 
 /* ---------- Anzeige ---------- */
 let tab = 'heute', phase = null, gruppe = 'Alle', verTag = 0;
-const TABS = [['heute','Heute','sonne'],['medizin','Medizin','pille'],['tipps','Tipps','buch'],['verlauf','Verlauf','verlauf']];
+const TABS = [['heute','Heute','sonne'],['medizin','Medizin','pille'],['tipps','Tipps','buch'],['verlauf','Verlauf','verlauf'],['baby','Baby','herz']];
 const FK = {li:'Brust links', re:'Brust rechts', fl:'Flasche', br:'Brei oder Essen'}, WK = {n:'Nass', v:'Stuhlgang', b:'Nass und Stuhlgang'};
 function thema() {
   const dk = D.cfg.thema === 'dunkel' || (D.cfg.thema === 'auto' && matchMedia('(prefers-color-scheme:dark)').matches);
@@ -441,14 +475,17 @@ function zeigen() {
   thema();
   if (!D.baby) return start();
   $('#kopf').innerHTML = `<div><h1>${esc(D.baby.name)}</h1><p>${alterText()}</p></div><div style="display:flex">${themaKnopf()}<button class="ib" data-a="einst" aria-label="Einstellungen">${ic('rad')}</button></div>`;
+  const ki = kinder();
+  $('#kinder').hidden = ki.length < 2;
+  $('#kinder').innerHTML = ki.length < 2 ? '' : `<div class="chips" style="margin-top:0">${ki.map(k => `<button data-a="wechsel" data-v="${k.kid}" aria-pressed="${k.kid === D.kid}">${esc(k.baby.name)}${k.still ? ' (trinkt)' : k.ev.some(e => e.t === 's' && !e.b) ? ' (schläft)' : ''}</button>`).join('')}</div>`;
   $('#nav').hidden = false;
   $('#nav div').innerHTML = TABS.map(([k, n, i]) => `<button data-a="tab" data-v="${k}" ${k === tab ? 'aria-current="page"' : ''}>${ic(i)}${n}</button>`).join('');
   const cl = [...document.querySelectorAll('.chips')].map(c => c.scrollLeft);
-  $('#inhalt').innerHTML = {heute, medizin, tipps, verlauf}[tab]();
+  $('#inhalt').innerHTML = {heute, medizin, tipps, verlauf, baby}[tab]();
   document.querySelectorAll('.chips').forEach((c, i) => { if (cl[i] !== undefined) c.scrollLeft = cl[i]; });
 }
 function start() {
-  $('#nav').hidden = true; $('#nav div').innerHTML = '';
+  $('#nav').hidden = $('#kinder').hidden = true; $('#nav div').innerHTML = '';
   $('#kopf').innerHTML = '<div><h1>Willkommen bei JustBaby</h1></div>' + themaKnopf();
   if ($('#oName')) return;
   $('#inhalt').innerHTML = `<p style="margin:6px 4px 14px">Trag kurz ein, um wen es geht. Das Alter zählt danach von selbst weiter.</p>
@@ -572,6 +609,66 @@ function fieber() {
   return o + `</div><button class="big zw" style="margin-top:12px" data-a="neuF">${ic('thermo')}Temperatur eintragen</button>`;
 }
 
+/* ---------- Mehrere Kinder ---------- */
+const kinder = () => [nurKind(D), ...D.andere].sort((a, b) => a.baby.geb.localeCompare(b.baby.geb) || a.kid.localeCompare(b.kid));
+function wechsel(kid) {
+  const i = D.andere.findIndex(k => k.kid === kid); if (i < 0) return;
+  const [neu] = D.andere.splice(i, 1, nurKind(D));
+  Object.assign(D, neu);
+  phase = null; verTag = 0; rueck = null; $('#meld').style.display = 'none'; // „Rückgängig“ darf nie beim falschen Kind landen
+  speichern();
+}
+function fKind() {
+  blatt(`<h3>Weiteres Kind anlegen</h3><p class="sub">Jedes Kind hat seine eigenen Einträge, Medikamente und Tipps.</p><label class="f">Name<input id="kN" maxlength="40" autocomplete="off"></label><label class="f">Geburtsdatum<input id="kG" type="date" max="${iso(Date.now())}" value="${esc(D.baby.geb)}"></label>${FEH}<button class="big" data-a="okKind">Anlegen</button>${AB}`);
+}
+
+/* ---------- Bereich Baby: Wachstum, Erste Male, Beikost, Notizen ---------- */
+const MESS = {kg:['Gewicht', 'kg', 2], cm:['Größe', 'cm', 1], ku:['Kopfumfang', 'cm', 1]};
+const MALE = ['Erstes Lächeln', 'Dreht sich', 'Erster Zahn', 'Erster Brei', 'Sitzt allein', 'Krabbelt', 'Steht mit Festhalten', 'Erstes Wort', 'Erste Schritte', 'Durchgeschlafen'];
+const KOST = ['Karotte', 'Pastinake', 'Kürbis', 'Kartoffel', 'Zucchini', 'Brokkoli', 'Apfel', 'Birne', 'Banane', 'Haferflocken', 'Rindfleisch', 'Lachs', 'Ei', 'Erdnussmus'];
+let messArt = 'kg';
+const mz = (f, v) => v.toFixed(MESS[f][2]).replace('.', ',') + ' ' + MESS[f][1];
+const letztesMass = f => D.mess.find(x => x[f]);
+function messBild(f) {
+  const l = D.mess.filter(x => x[f]).sort((a, b) => a.a - b.a); if (l.length < 2) return '';
+  const g = vonIso(D.baby.geb), mon = t => (t - g) / 864e5 / 30.4375, xm = Math.max(1, Math.ceil(mon(l[l.length - 1].a) + .3)), v = l.map(x => x[f]);
+  let lo = Math.min(...v), hi = Math.max(...v); const roh = Math.max(hi - lo, f === 'kg' ? .5 : 2), st = [.1, .2, .5, 1, 2, 5, 10, 20].find(s => roh / s <= 5) || 50;
+  lo = Math.floor(lo / st) * st; hi = Math.ceil(hi / st + .001) * st;
+  const x = t => 40 + Math.max(0, mon(t)) / xm * 306, y = c => 12 + (hi - c) / (hi - lo) * 128, sx = [1, 2, 3, 6, 12].find(s => xm / s <= 8) || 24;
+  let o = `<svg class="woche" style="padding-top:8px" viewBox="0 0 360 178" role="img" aria-label="${MESS[f][0]} nach Alter">`;
+  for (let c = lo; c <= hi + .001; c += st) o += `<line x1="40" x2="348" y1="${y(c)}" y2="${y(c)}" stroke="var(--li)"/><text x="34" y="${y(c) + 4}" text-anchor="end">${(Math.round(c * 10) / 10).toString().replace('.', ',')}</text>`;
+  for (let m = 0; m <= xm; m += sx) o += `<text x="${40 + m / xm * 306}" y="156" text-anchor="middle">${m}</text>`;
+  o += `<text x="194" y="172" text-anchor="middle">Alter in Monaten</text><polyline points="${l.map(e => x(e.a) + ',' + y(e[f])).join(' ')}" fill="none" stroke="var(--sl)" stroke-width="2.500"/>`;
+  return o + l.map(e => `<circle cx="${x(e.a)}" cy="${y(e[f])}" r="4.500" fill="var(--sl)" stroke="var(--fl)"/>`).join('') + '</svg>';
+}
+function baby() {
+  const kn = (a, i, t) => `<button class="big zw" style="margin-top:12px" data-a="${a}">${ic(i)}${t}</button>`, f = messArt, l = D.mess.filter(x => x[f]);
+  let o = `<h2 style="margin-top:8px">Gewicht und Größe</h2><div class="chips">${Object.keys(MESS).map(k => `<button data-a="messArt" data-v="${k}" aria-pressed="${k === f}">${MESS[k][0]}</button>`).join('')}</div><div class="box">`;
+  if (l.length) {
+    const d = l[1] ? l[0][f] - l[1][f] : 0, tg = l[1] ? Math.round((l[0].a - l[1].a) / 864e5) : 0;
+    o += `<div class="reihe"><span class="kr sl">${ic('waage')}</span><span class="m"><b style="font-size:21px">${mz(f, l[0][f])}</b><span class="sub">${dat(l[0].a, 1)}, ${alterAm(l[0].a)}${l[1] ? `<br>${d < 0 ? '−' : '+'}${f === 'kg' ? Math.round(Math.abs(d) * 1000) + ' g' : mz(f, Math.abs(d))} in ${wort(tg, 'Tag', 'Tagen')}` : ''}</span></span></div>${messBild(f)}`;
+  }
+  o += D.mess.length ? D.mess.slice(0, 6).map(x => `<button class="reihe" data-a="messB" data-v="${esc(x.id)}"><span class="m">${['kg', 'cm', 'ku'].filter(k => x[k]).map(k => (k === 'ku' ? 'Kopf ' : '') + mz(k, x[k])).join(', ')}</span><span class="sub">${dat(x.a)}</span></button>`).join('') : '<p class="leer">Trag zum Beispiel die Werte aus dem gelben Heft ein. Ab der zweiten Messung siehst du eine Kurve.</p>';
+  o += '</div>' + kn('neuMess', 'waage', 'Messung eintragen');
+  o += '<h2>Fragen und Notizen für den Arzt</h2><div class="box">' + (D.notiz.length ? [...D.notiz].sort((a, b) => a.ok - b.ok || b.a - a.a).map(x => `<div class="reihe"><button class="m" style="text-align:left;min-height:44px;white-space:pre-wrap;${x.ok ? 'opacity:.65;text-decoration:line-through' : ''}" data-a="notizB" data-v="${esc(x.id)}">${esc(x.n)}</button><input type="checkbox" class="sch" data-c="notiz" data-v="${esc(x.id)}" ${x.ok ? 'checked' : ''} aria-label="Erledigt"></div>`).join('') : '<p class="leer">Schreib auf, was du beim nächsten Termin fragen willst. Offene Fragen stehen auch in der Übersicht für die Praxis.</p>') + '</div>' + kn('neuNotiz', 'stift', 'Notiz schreiben');
+  o += '<h2>Erste Male</h2><div class="box">' + (D.male.length ? D.male.map(x => `<button class="reihe" data-a="maleB" data-v="${esc(x.id)}"><span class="kr me">${ic('herz')}</span><span class="m"><b>${esc(x.n)}</b><span class="sub">${dat(x.a, 1)}, ${alterAm(x.a)}</span></span></button>`).join('') : '<p class="leer">Halte fest, wann dein Baby etwas zum ersten Mal gemacht hat.</p>') + '</div>' + kn('neuMale', 'herz', 'Erstes Mal eintragen');
+  const S = {g:'j', n:'t', u:'t', r:'n'};
+  o += `<h2>Beikost${D.kost.length ? `: ${D.kost.length} probiert` : ''}</h2><div class="box">` + (D.kost.length ? [...D.kost].sort((a, b) => (b.v === 'r') - (a.v === 'r') || b.a - a.a).map(x => `<button class="reihe" data-a="kostB" data-v="${esc(x.id)}"><span class="kr es">${ic('loeffel')}</span><span class="m"><b>${esc(x.n)}</b><span class="sub">Zuerst am ${dat(x.a)}${x.txt ? '<br>' + esc(x.txt) : ''}</span></span><span class="st ${S[x.v]}">${VERTR[x.v]}</span></button>`).join('') : `<p class="leer">${alter().m < 4 ? 'Beikost ist frühestens mit 4 Monaten dran. Danach kannst du hier alles eintragen.' : 'Trag ein, was dein Baby schon probiert hat und wie es das vertragen hat.'}</p>`) + '</div>' + kn('neuKost', 'loeffel', 'Lebensmittel eintragen');
+  return o + kn('neuKind', 'plus', 'Weiteres Kind anlegen');
+}
+const tagFeld = (l, t) => `<label class="f">${l}<input type="date" id="da" min="${esc(D.baby.geb)}" max="${iso(Date.now())}" value="${iso(t || Date.now())}"></label>`;
+const leseTag = () => { const v = $('#da').value; if (!istTag(v)) return [0, 'Bitte gib ein Datum an.']; const t = vonIso(v); return [t, t > Date.now() ? 'Das Datum liegt in der Zukunft.' : t < vonIso(D.baby.geb) ? 'Das Datum liegt vor der Geburt.' : '']; };
+const fuss = (ok, x) => `${FEH}<button class="big" data-a="${ok}">Speichern</button>${x ? '<button class="big zw" data-a="listeWeg">Löschen</button>' : ''}${AB}`;
+const vorschlag = l => l.length ? `<div class="chips" style="margin:4px -20px 4px;padding:2px 20px">${l.map(x => `<button style="background:var(--fl2)" data-a="vor">${x}</button>`).join('')}</div>` : '';
+function fMess(x) {
+  const z = k => x && x[k] ? esc(x[k].toFixed(MESS[k][2]).replace('.', ',')) : '', fe = (k, t, p) => `<label class="f">${t}<input id="m${k}" type="text" inputmode="decimal" maxlength="6" autocomplete="off" placeholder="${p}" value="${z(k)}"></label>`;
+  blatt(`<h3>${x ? 'Messung ändern' : 'Messung eintragen'}</h3><p class="sub">Du musst nicht alles ausfüllen.</p>${fe('kg', 'Gewicht in kg', 'zum Beispiel 6,45')}${fe('cm', 'Größe in cm', 'zum Beispiel 63,5')}${fe('ku', 'Kopfumfang in cm', 'zum Beispiel 41')}${tagFeld('Gemessen am', x && x.a)}${fuss('okMess', x)}`, {l:'mess', x});
+}
+function fNotiz(x) { blatt(`<h3>${x ? 'Notiz ändern' : 'Notiz schreiben'}</h3><label class="f">Was willst du fragen oder dir merken?<textarea id="nt" maxlength="1000">${esc(x ? x.n : '')}</textarea></label>${fuss('okNotiz', x)}`, {l:'notiz', x}); }
+function fMale(x) { blatt(`<h3>${x ? 'Erstes Mal ändern' : 'Erstes Mal eintragen'}</h3>${x ? '' : vorschlag(MALE.filter(n => !D.male.some(m => m.n === n)))}<label class="f">Was war es?<input id="nt" maxlength="80" autocomplete="off" placeholder="antippen oder selbst schreiben" value="${esc(x ? x.n : '')}"></label>${tagFeld('Wann?', x && x.a)}${fuss('okMale', x)}`, {l:'male', x}); }
+function fKost(x) { blatt(`<h3>${x ? 'Lebensmittel ändern' : 'Lebensmittel eintragen'}</h3>${x ? '' : vorschlag(KOST.filter(n => !D.kost.some(m => m.n === n)))}<label class="f">Lebensmittel<input id="nt" maxlength="60" autocomplete="off" placeholder="antippen oder selbst schreiben" value="${esc(x ? x.n : '')}"></label>${wahl(VERTR, x ? x.v : 'g')}${tagFeld('Zum ersten Mal am', x && x.a)}<label class="f">Notiz (freiwillig)<input id="kt" maxlength="300" autocomplete="off" placeholder="zum Beispiel rote Flecken am Mund" value="${esc(x ? x.txt : '')}"></label>${fuss('okKost', x)}`, {l:'kost', x, k:x ? x.v : 'g'}); }
+function inListe(neu, text) { const {l, x} = B; zu(); if (x) Object.assign(x, neu); else D[l].push({id:neuId(), ...neu}); speichern(); melden(text); }
+
 /* ---------- Übersicht für die Praxis ---------- */
 function fArzt() {
   const h = tagVon(Date.now()), ab = plusTage(h, -6), tage = [...Array(7)].map((_, i) => plusTage(ab, i)), komma = n => String(Math.round(n * 10) / 10).replace('.', ',');
@@ -584,7 +681,12 @@ function fArzt() {
   const g = D.ev.filter(e => e.t === 'm' && !e.aus && e.a >= ab), namen = [...new Set(g.map(e => e.m))];
   const fi = D.ev.filter(e => e.t === 'f' && e.a >= ab), kd = t => new Date(t).toLocaleDateString('de-DE', {weekday:'short', day:'numeric', month:'numeric'});
   let o = `<h3>Übersicht für die Praxis</h3><p><b>${esc(D.baby.name)}</b>, geboren am ${dat(vonIso(D.baby.geb), 1)}, ${alterText()}</p><p class="sub">${dat(ab)} bis ${dat(h, 1)}</p>`;
-  o += `<table class="tab" style="margin-top:12px"><thead><tr><th>Tag</th><th>Schlaf<br>Std</th><th>Mahl-<br>zeiten</th><th>Flasche<br>ml</th><th>Nass</th><th>Stuhl</th></tr></thead><tbody>${z.map(x => `<tr><td>${kd(x.t)}</td><td>${sz(x.s)}</td><td>${st(x.e)}</td><td>${st(x.ml)}</td><td>${st(x.n)}</td><td>${st(x.v)}</td></tr>`).join('')}${voll.length > 1 ? `<tr style="font-weight:700"><td>Schnitt</td><td>${sz(mit('s'))}</td><td>${st(mit('e'))}</td><td>${mit('ml') ? Math.round(mit('ml')) : '–'}</td><td>${st(mit('n'))}</td><td>${st(mit('v'))}</td></tr>` : ''}</tbody></table>`;
+  const ma = Object.keys(MESS).map(k => [k, letztesMass(k)]).filter(x => x[1]), fr = D.notiz.filter(x => !x.ok), un = D.kost.filter(x => x.v === 'r');
+  if (fr.length) o += '<h2>Meine Fragen</h2>' + fr.map(x => `<p style="margin-bottom:8px;white-space:pre-wrap">• ${esc(x.n)}</p>`).join('');
+  if (ma.length) o += `<h2>Zuletzt gemessen</h2><table class="tab"><tbody>${ma.map(([k, x]) => `<tr><td>${MESS[k][0]}</td><td>${dat(x.a)}</td><td><b>${mz(k, x[k])}</b></td></tr>`).join('')}</tbody></table>`;
+  if (un.length) o += '<h2>Nicht vertragen</h2>' + un.map(x => `<p style="margin-bottom:8px"><b>${esc(x.n)}</b>, ${dat(x.a)}${x.txt ? ': ' + esc(x.txt) : ''}</p>`).join('');
+  o += '<h2>Letzte 7 Tage</h2>';
+  o += `<table class="tab"><thead><tr><th>Tag</th><th>Schlaf<br>Std</th><th>Mahl-<br>zeiten</th><th>Flasche<br>ml</th><th>Nass</th><th>Stuhl</th></tr></thead><tbody>${z.map(x => `<tr><td>${kd(x.t)}</td><td>${sz(x.s)}</td><td>${st(x.e)}</td><td>${st(x.ml)}</td><td>${st(x.n)}</td><td>${st(x.v)}</td></tr>`).join('')}${voll.length > 1 ? `<tr style="font-weight:700"><td>Schnitt</td><td>${sz(mit('s'))}</td><td>${st(mit('e'))}</td><td>${mit('ml') ? Math.round(mit('ml')) : '–'}</td><td>${st(mit('n'))}</td><td>${st(mit('v'))}</td></tr>` : ''}</tbody></table>`;
   o += '<p class="sub" style="margin-top:8px">Ein Strich heißt: nichts eingetragen. Der Schnitt zählt nur Tage mit Einträgen, ohne heute.</p>';
   o += '<h2>Temperatur</h2>' + (fi.length ? `<table class="tab"><tbody>${fi.map(e => `<tr><td>${kd(e.a)}, ${uhr(e.a)}</td><td>${OK_ORT[e.k] || ''}</td><td><b class="${e.c >= 38 ? 'spaet' : ''}">${grad(e.c)}</b></td></tr>`).join('')}</tbody></table>` : '<p>Nichts eingetragen.</p>');
   o += '<h2>Gegebene Medikamente</h2>' + (namen.length ? namen.map(id => { const l = g.filter(e => e.m === id), m = D.meds.find(x => x.id === id); return `<p style="margin-bottom:12px"><b>${esc(m ? m.name : l[0].name || 'Medikament')}</b>${m && m.dosis ? ', ' + esc(m.dosis) : ''}, ${l.length}-mal<br><span class="sub">${l.map(e => kd(e.a) + ' ' + uhr(e.a)).join(' · ')}</span></p>`; }).join('') : '<p>Nichts eingetragen.</p>');
@@ -671,8 +773,8 @@ function verlauf() {
 
 /* ---------- Fenster ---------- */
 let B = null, vorher = null;
-function blatt(html, daten) { B = daten || {}; vorher = vorher || document.activeElement; $('#blatt').innerHTML = html; $('#blatt').scrollTop = 0; $('#dunkel').classList.add('auf'); for (const x of ['#haupt', '#kopf', '#nav']) $(x).inert = true; }
-function zu() { B = null; $('#dunkel').classList.remove('auf'); $('#blatt').innerHTML = ''; for (const x of ['#haupt', '#kopf', '#nav']) $(x).inert = false; if (vorher && vorher.isConnected) vorher.focus({preventScroll:true}); vorher = null; if (D.baby) zeigen(); }
+function blatt(html, daten) { B = daten || {}; vorher = vorher || document.activeElement; $('#blatt').innerHTML = html; $('#blatt').scrollTop = 0; $('#dunkel').classList.add('auf'); for (const x of ['#haupt', '#kopf', '#kinder', '#nav']) $(x).inert = true; }
+function zu() { B = null; $('#dunkel').classList.remove('auf'); $('#blatt').innerHTML = ''; for (const x of ['#haupt', '#kopf', '#kinder', '#nav']) $(x).inert = false; if (vorher && vorher.isConnected) vorher.focus({preventScroll:true}); vorher = null; if (D.baby) zeigen(); }
 const feh = t => { $('#feh').textContent = t; };
 const FEH = '<p class="feh" id="feh" role="alert"></p>', AB = '<button class="big zw" data-a="zu">Abbrechen</button>';
 let mt, rueck;
@@ -722,11 +824,11 @@ function fEinst() {
   const c = D.cfg, w = wachzeit(), sw = (k, t, s) => `<label class="reihe"><span class="m"><b>${t}</b>${s ? `<span class="sub">${s}</span>` : ''}</span><input type="checkbox" class="sch" data-c="cfg" data-v="${k}" ${c[k] ? 'checked' : ''}></label>`;
   const op = (id, v, auto) => `<select id="${id}" data-c="zahl"><option value="0">Automatisch nach Alter (${kurz(auto * MIN)})</option>${[60,90,120,150,180,210,240,270,300,360].map(x => `<option value="${x}" ${v === x ? 'selected' : ''}>${dauer(x * MIN)}</option>`).join('')}</select>`;
   blatt(`<h3>Einstellungen</h3><label class="f">Name<input id="eN" maxlength="40" value="${esc(D.baby.name)}"></label><label class="f">Geburtsdatum<input id="eG" type="date" max="${iso(Date.now())}" value="${esc(D.baby.geb)}"></label>${FEH}
-  <button class="big" data-a="okB">Name und Datum speichern</button>
+  <button class="big" data-a="okB">Name und Datum speichern</button><button class="big zw" data-a="neuKind">Weiteres Kind anlegen</button>${D.andere.length ? `<button class="big zw" data-a="kindWeg">${esc(D.baby.name)} entfernen</button>` : ''}
   <h2>Erinnerungen</h2>${sw('rS', 'Schlaf', '10 Minuten vorher')}${sw('rE', 'Essen')}${sw('rW', 'Windel')}${sw('rM', 'Medikamente', 'Mit zweiter Erinnerung nach 30 Minuten')}${sw('still', 'Still-Timer', 'Auf der Startseite anzeigen')}${sw('ruhe', 'Nachtruhe', 'Keine Meldungen für Schlaf und Windel')}
   <div class="zwei" style="margin-top:12px"><label class="f">Nacht von<input id="von" type="time" data-c="zeit" value="${c.von}"></label><label class="f">bis<input id="bis" type="time" data-c="zeit" value="${c.bis}"></label></div>
   ${N ? '<button class="big zw" style="margin-top:14px" data-a="probe">Erinnerung testen</button>' : ''}
-  <h2>Abstände</h2><label class="f">Zwischen den Mahlzeiten${op('essen', c.essen, stufe(ESSEN, alter().m)[1])}</label><label class="f">Zwischen den Windeln${op('windel', c.windel, stufe(WINDEL, alter().m)[1])}</label>
+  <h2>Abstände</h2><label class="f">Zwischen den Mahlzeiten${op('essen', D.abst.essen, stufe(ESSEN, alter().m)[1])}</label><label class="f">Zwischen den Windeln${op('windel', D.abst.windel, stufe(WINDEL, alter().m)[1])}</label>
   <p class="sub">Schlaf: ungefähr alle ${kurz(w.min * MIN)}. ${w.gelernt ? 'Eure letzten 7 Tage sind schon eingerechnet.' : 'Nach ein paar Tagen lernt die App euren eigenen Rhythmus und die üblichen Uhrzeiten dazu.'} Hunger- und Müdigkeitszeichen gehen immer vor.</p>
   <h2>Aussehen</h2><label class="f">Farben<select id="thema" data-c="thema">${[['auto','Wie das Handy'],['hell','Hell'],['dunkel','Dunkel']].map(([a, b]) => `<option value="${a}" ${c.thema === a ? 'selected' : ''}>${b}</option>`).join('')}</select></label>
   <h2>Daten</h2><button class="big zw" data-a="export">Sicherung speichern</button><button class="big zw" data-a="importieren">Sicherung wiederherstellen</button><button class="big zw" data-a="alles">Alles löschen</button><h2>Version ${VERSION}</h2>${N ? '<button class="big zw" data-a="update">Nach Update suchen</button>' : ''}<button class="big" style="margin-top:22px" data-a="zu">Fertig</button>`);
@@ -741,6 +843,44 @@ const TU = {
   schlaf: () => { weg('schlaf'); dazu({t:'s', a:Date.now(), b:null}, 'Schlaf gestartet'); },
   wach: () => { const s = laeuft(); if (!s) return; s.b = Math.max(Date.now(), s.a + 1000); speichern(); melden('Aufgewacht eingetragen', () => { if (!laeuft()) { s.b = null; speichern(); } }); },
   termine: () => { TU.tab('tipps'); $('#termine').scrollIntoView(); },
+  wechsel, neuKind: fKind,
+  okKind: () => {
+    const n = $('#kN').value.trim(), g = $('#kG').value;
+    if (!n) return feh('Bitte gib einen Namen ein.');
+    if (!istTag(g) || vonIso(g) > Date.now()) return feh('Bitte gib ein gültiges Geburtsdatum ein.');
+    const k = KIND(); k.baby = {name:n, geb:g}; D.andere.push(k); zu(); wechsel(k.kid); TU.tab('heute'); melden(n + ' ist angelegt');
+  },
+  kindWeg: () => { const id = D.kid; frage(`${D.baby.name} entfernen?`, 'Alle Einträge, Medikamente und Erinnerungen dieses Kindes werden gelöscht. Das lässt sich nicht rückgängig machen.', 'Entfernen', () => { zu(); wechsel(kinder().find(k => k.kid !== id).kid); D.andere = D.andere.filter(k => k.kid !== id); speichern(); }); },
+  messArt: v => { messArt = v; zeigen(); },
+  neuMess: () => fMess(), neuNotiz: () => fNotiz(), neuMale: () => fMale(), neuKost: () => fKost(),
+  messB: v => fMess(D.mess.find(x => x.id === v)), notizB: v => fNotiz(D.notiz.find(x => x.id === v)), maleB: v => fMale(D.male.find(x => x.id === v)), kostB: v => fKost(D.kost.find(x => x.id === v)),
+  vor: (v, b) => { $('#nt').value = b.textContent; b.parentNode.querySelectorAll('button').forEach(x => { x.style.outline = x === b ? '2px solid var(--sl)' : ''; }); },
+  listeWeg: () => { const {l, x} = B, kid = D.kid; zu(); D[l] = D[l].filter(y => y !== x); speichern(); melden('Gelöscht', () => { if (D.kid === kid) { D[l].push(x); speichern(); } }); },
+  okMess: () => {
+    const [a, f] = leseTag(), z = k => { const v = $('#m' + k).value.trim().replace(',', '.'); return v ? Number(v) : 0; };
+    let kg = z('kg'); const cm = z('cm'), ku = z('ku');
+    if (kg >= 400) kg /= 1000; // Gramm statt Kilogramm eingegeben
+    if (!kg && !cm && !ku && ![kg, cm, ku].some(Number.isNaN)) return feh('Bitte gib mindestens einen Wert ein.');
+    if (!(kg === 0 || (kg >= .4 && kg <= 40))) return feh('Das Gewicht passt nicht. Gib es in Kilogramm ein, zum Beispiel 6,45.');
+    if (!(cm === 0 || (cm >= 25 && cm <= 130))) return feh('Die Größe passt nicht. Gib sie in Zentimetern ein.');
+    if (!(ku === 0 || (ku >= 20 && ku <= 60))) return feh('Der Kopfumfang passt nicht. Gib ihn in Zentimetern ein.');
+    if (f) return feh(f);
+    if (!B.x && !(kg && messArt === 'kg')) messArt = kg ? 'kg' : cm ? 'cm' : 'ku';
+    inListe({a, kg, cm, ku}, 'Messung gespeichert');
+  },
+  okNotiz: () => { const n = $('#nt').value.trim(); if (!n) return feh('Bitte schreib etwas auf.'); inListe(B.x ? {n} : {n, a:Date.now(), ok:false}, 'Notiz gespeichert'); },
+  okMale: () => { const n = $('#nt').value.trim(), [a, f] = leseTag(); if (!n) return feh('Bitte schreib auf, was es war.'); if (f) return feh(f); inListe({n, a}, 'Gespeichert'); },
+  okKost: () => {
+    const n = $('#nt').value.trim(), [a, f] = leseTag(), v = B.k, txt = $('#kt').value.trim();
+    if (!n) return feh('Bitte gib ein Lebensmittel ein.');
+    if (f) return feh(f);
+    if (D.kost.some(x => x !== B.x && x.n.toLowerCase() === n.toLowerCase())) return feh(`${n} steht schon in der Liste. Tippe es dort an, um es zu ändern.`);
+    inListe({n, a, v, txt}, 'Gespeichert');
+    const m = alter(a).m, sag = (t, s) => { $('#meld').style.display = 'none'; blatt(`<h3 class="spaet">${t}</h3><p>${s}</p><button class="big" style="margin-top:18px" data-a="zu">Verstanden</button>`); };
+    if (v === 'r') sag('Nicht vertragen', 'Gib das Lebensmittel erst einmal nicht mehr und sprich mit der Kinderarztpraxis. Bekommt dein Kind schlecht Luft, schwellen Gesicht oder Lippen an oder wird es schlapp und blass: sofort 112.');
+    else if (/honig/i.test(n) && !/melone/i.test(n) && m < 12) sag('Honig ist im ersten Jahr gefährlich', 'Er kann eine schwere Vergiftung auslösen, den Säuglingsbotulismus. Gib keinen Honig mehr und ruf in der Kinderarztpraxis an. Ist dein Baby verstopft, trinkt es schwach oder wirkt es schlaff: sofort zum Arzt oder 112.');
+    else if (m < 4) sag('Dafür ist es noch früh', 'Beikost ist frühestens mit 4 Monaten dran. Bis dahin reicht Milch völlig aus. Frag am besten in der Kinderarztpraxis nach.');
+  },
   neuF: () => fFieber(), arzt: fArzt,
   okF: () => {
     const a = leseZeit('#za'), f = pruef(a), c = Math.round(parseFloat($('#fc').value.replace(',', '.')) * 10) / 10, alt = B.e;
@@ -817,13 +957,13 @@ const TU = {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t])); a.download = n; a.click();
   },
   importieren: () => { if (N) return N.oeffnen(); const i = document.createElement('input'); i.type = 'file'; i.onchange = async () => babyImport(await i.files[0].text()); i.click(); },
-  alles: () => frage('Wirklich alles löschen?', 'Alle Einträge, Medikamente und Erinnerungen verschwinden. Das lässt sich nicht rückgängig machen.', 'Alles löschen', () => { D = LEER(); $('#inhalt').innerHTML = ''; zu(); speichern(); })
+  alles: () => frage('Wirklich alles löschen?', 'Alle Kinder, Einträge, Medikamente und Erinnerungen verschwinden. Das lässt sich nicht rückgängig machen.', 'Alles löschen', () => { D = LEER(); $('#inhalt').innerHTML = ''; zu(); speichern(); })
 };
 window.babyImport = t => {
   let d = null; try { d = normal(JSON.parse(t)); } catch (e) {}
   if (!d || !d.baby) return melden('Das ist keine JustBaby-Sicherung');
   const los = () => { D = d; zu(); speichern(); melden('Sicherung wiederhergestellt'); };
-  D.baby ? frage('Sicherung wiederherstellen?', `Die jetzigen Daten werden ersetzt durch die Sicherung von ${d.baby.name} mit ${wort(d.ev.length, 'Eintrag', 'Einträgen')}.`, 'Ersetzen', los) : los();
+  D.baby ? frage('Sicherung wiederherstellen?', `Die jetzigen Daten werden ersetzt durch die Sicherung von ${[d, ...d.andere].map(k => k.baby.name).join(', ')} mit ${wort([d, ...d.andere].reduce((n, k) => n + k.ev.length, 0), 'Eintrag', 'Einträgen')}.`, 'Ersetzen', los) : los();
 };
 window.babyUpdate = s => melden(s === 'aktuell' ? 'Du hast schon die neueste Version' : 'Kein Update geladen. Ist das Internet an?');
 window.babyBack = () => { if (B) { zu(); return true; } if (D.baby && tab !== 'heute') { TU.tab('heute'); return true; } return false; };
@@ -837,9 +977,10 @@ document.addEventListener('change', ev => {
   const x = ev.target, c = x.dataset.c;
   if (x.dataset.z) { B.z[+x.dataset.z] = x.value; return; }
   if (!c) return;
-  if (c === 'done') { if (x.checked) D.done[x.dataset.v] = Date.now(); else delete D.done[x.dataset.v]; }
+  if (c === 'notiz') { const n = D.notiz.find(y => y.id === x.dataset.v); if (n) n.ok = x.checked; }
+  else if (c === 'done') { if (x.checked) D.done[x.dataset.v] = Date.now(); else delete D.done[x.dataset.v]; }
   else if (c === 'cfg') D.cfg[x.dataset.v] = x.checked;
-  else if (c === 'zahl') D.cfg[x.id] = +x.value;
+  else if (c === 'zahl') D.abst[x.id] = +x.value;
   else if (c === 'thema') D.cfg.thema = x.value;
   else if (c === 'zeit') { if (!istZeit(x.value)) return; D.cfg[x.id] = x.value; }
   speichern();
@@ -848,7 +989,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && B) zu(); }
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => B ? thema() : zeigen());
 setInterval(() => { if (D.still && !B && $('#stU') && !document.hidden) { $('#stU').textContent = mmss(stillMs(D.still.k)); $('#stG').textContent = `Links ${mmss(stillMs('li'))}, rechts ${mmss(stillMs('re'))}`; } }, 1000);
 setInterval(() => { if (!B && D.baby && !document.hidden) zeigen(); }, 20000);
-zeigen(); planen();
+if (D.baby) speichern(); else { zeigen(); planen(); } // Speichern übernimmt ältere Daten ins neue Format
 try { const v = localStorage.getItem('jb-version'); if (v && v !== VERSION && N) melden('JustBaby ist jetzt auf Version ' + VERSION); localStorage.setItem('jb-version', VERSION); } catch (e) {}
 </script>
 </body>

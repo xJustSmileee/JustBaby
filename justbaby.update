@@ -1,10 +1,10 @@
-yqpHLotapg/+eGaY7AhZh+UfRCUpDU+I7lQdPIrAedSnfCqdpS2+VYM67icvC1a3S9TbvJ+lqS6PO+ZCGxEQekwSvY/+dlsM87FYefJkiqAOmjljZ1iLmgLzBlJhKiNDJrhpzJtKMnd4/g54PNh/lEJ2/6weR/am10/CQsMWXO53U2lWP/1LULp5fkc6JbVr2d0NWywU6JmzMCjiZUA/YaDPu48DKqowqUYYEKA0HuJzBcrVxhwgyZVihBUEHRlGwRy62MAFQGjoy/6ZRdpq7MnYBEXaex19zhDY9PgVxkWNrE2vig/S87hw3LL8xm+Q/a+K4C6LorKstoBAwaqC964utk2x4aTj3sNmBuoIdnzp++zrydujp5x5OrfQD5/skMWPw6AHUjEbWt57X67Z8teUZzRr6X9FYQ8F5xy2skviiIkxCY7NplO2aXvzVeedioyIAhFmfN3kEH1rVeGhHxYcxDL+VOSHcuSRD0c7RKfsj4M71NjFyOQgbCIsNr6ACjD496GBNbLWwJ1fHUdwPnWJH9OmEBa0G4m3q85lAEjYVyjlFZCb585NAg5lsEimSgAUN8E6m0ihBxE3U5XX7jsNpelYF3dCYWH2Y8CqZQBavTDHr5TML0a7NL0f7WENKXB1J8uCoAGkZfINltIWprg7qucYl9pzmQtpvs/c728=
+H75RsOiRpLryCZGctOOYxc8cugHGxEBjqgXuOUOiO/pyQqzPLUmE8QG42daJ+V8nPE+QAYk4Jkueb8dLKUrs8hQ+PS1cr5+GqS/VqT9r66kDBMMtVYY6Vlnp7/H72LtmrfAIUQ+EHsFfZroJ5Ac0Lx47RRTF+zHFXnSlkOJ+RF1m2bZO80wESJ+cnzCD0RAD909afF1gestVfBtn0J74sTeOH4KwT0vHfkSgmQNoDvl7CHW39kxEJKcGVLV0Rp3Ao+pX9zcNDVzeihmXD4pFqU3xlq30gdp2ijoMqeT+0TCt4AnQCRZ7bh+VDeukrZmAYYz6vARV6GyXhCVl0ffpH/2/wnLJfCZQogD3Z2aulLNxujQYlXkbHDy04mmkVgaiuNJUc9TkGiOJjyZtLUwl728koLGZa1x5QiF5IHtAgake6TOSPA/ce3pHysojeAEVEFDe2eICF5sJ+6cZzr3vE1WW63YTFJGmHeqzjVmuSEAoCQzn/LcyMAuhG/0HpYM5EHJ/VUWvN3tx4Uw7bZbGQ6ovcocrjQAd1mQ6z1nII0hzvF4fbROO0fQmfp1zcKqVpjf1EpxDkiNy2JLif7LEih5BmW8sJRSR3KEqvHTzXFtPXuYocT/Z6wyF6elX46TXdlAOxdJ5EWIZ21bnrlidqFfMvBw1YZrfhexh6SS/9Qo=
 <!DOCTYPE html>
 <html lang="de">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="1.5">
+<meta name="app-version" content="1.6">
 <meta name="app-native" content="1">
 <title>JustBaby</title>
 <style>
@@ -59,6 +59,12 @@ h2{font-size:18px;margin:26px 4px 10px}
 .st{font-size:13px;font-weight:650;white-space:nowrap}
 .st.j{color:var(--ok)}.st.t{color:var(--warn)}.st.n{color:var(--no)}
 .hin{background:var(--fl2);border-radius:14px;padding:13px 16px;font-size:15px;margin:12px 0}
+.tab{width:100%;border-collapse:collapse;font-size:14px}
+.tab th,.tab td{padding:8px 3px;text-align:right;border-bottom:1px solid var(--li)}
+.tab th{color:var(--tx2);font-weight:600}
+.tab th:first-child,.tab td:first-child{text-align:left}
+.lauf{font-size:34px;font-weight:700;text-align:center;letter-spacing:-.02em}
+.alarm{border:2px solid var(--no)}
 .leer{padding:22px 18px;color:var(--tx2);text-align:center}
 #dunkel{position:fixed;inset:0;background:rgba(8,10,24,.55);display:none;align-items:flex-end;justify-content:center;z-index:5}
 #dunkel.auf{display:flex}
@@ -236,20 +242,23 @@ const PFAD = {
  verlauf:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
  rad:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
  termin:'<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/>',
+ thermo:'<path d="M14 14V5a2 2 0 0 0-4 0v9a4 4 0 1 0 4 0zM12 9v8"/>',
  plus:'<path d="M12 5v14M5 12h14"/>', haken:'<path d="M5 13l4 4L19 7"/>'
 };
 const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${PFAD[n]}</svg>`;
 
 /* ---------- Daten ---------- */
-const LEER = () => ({v:1, baby:null, ev:[], meds:[], done:{}, cfg:{essen:0, windel:0, rS:true, rE:true, rW:true, rM:true, ruhe:true, von:'21:00', bis:'06:00', thema:'auto'}});
+const LEER = () => ({v:1, baby:null, still:null, ev:[], meds:[], done:{}, cfg:{essen:0, windel:0, rS:true, rE:true, rW:true, rM:true, still:true, ruhe:true, von:'21:00', bis:'06:00', thema:'auto'}});
 const istZeit = s => /^([01]\d|2[0-3]):[0-5]\d$/.test(s), istTag = s => /^\d{4}-\d\d-\d\d$/.test(s);
 function normal(o) {
   if (!o || typeof o !== 'object' || !Array.isArray(o.ev) || !Array.isArray(o.meds)) return null;
   const l = LEER(), zahl = Number.isFinite;
   if (o.baby && istTag(o.baby.geb)) l.baby = {name:String(o.baby.name || 'Baby').slice(0, 40), geb:o.baby.geb};
-  l.ev = o.ev.filter(e => e && ['s','e','w','m'].includes(e.t) && zahl(e.a)).map(e => ({...e, id:String(e.id || neuId()), b: zahl(e.b) ? e.b : null}));
+  l.ev = o.ev.filter(e => e && ['s','e','w','m','f'].includes(e.t) && zahl(e.a) && (e.t !== 'f' || (e.c >= 34 && e.c <= 43))).map(e => ({...e, id:String(e.id || neuId()), b: zahl(e.b) ? e.b : null}));
   l.meds = o.meds.filter(m => m && m.name && (m.art === 'fest' ? Array.isArray(m.zeiten) && m.zeiten.length && m.zeiten.every(istZeit) && istTag(m.start) : m.abstand > 0 && m.max > 0))
     .map(m => ({...m, id:String(m.id || neuId()), alle:Math.max(1, parseInt(m.alle) || 1), ende: istTag(m.ende || '') ? m.ende : '', neu: m.neu || 0}));
+  const st = o.still;
+  if (st && ['li','re'].includes(st.k) && [st.a, st.seit, st.li, st.re].every(zahl)) l.still = {a:st.a, k:st.k, seit:st.seit, li:st.li, re:st.re};
   if (o.done && typeof o.done === 'object') l.done = o.done;
   if (o.cfg) for (const k in l.cfg) if (typeof o.cfg[k] === typeof l.cfg[k]) l.cfg[k] = o.cfg[k];
   return l;
@@ -339,7 +348,7 @@ function gewohnheit() {
 }
 const uText = u => p2(Math.floor(u / 60)) + ':' + p2(u % 60);
 function naechste() {
-  const s = letzte('s'), e = letzte('e'), w = letzte('w'), z = wachzeit(), gw = gewohnheit(), j = Date.now();
+  const s = letzte('s'), e = D.still || letzte('e'), w = letzte('w'), z = wachzeit(), gw = gewohnheit(), j = Date.now();
   let schlaf = null, art = '';
   // Alle üblichen Zeiten von gestern bis morgen als echte Zeitpunkte
   const h = tagVon(j), ueb = [-1, 0, 1].flatMap(i => gw.zeiten.map(x => slotZeit(plusTage(h, i), uText(x.u)))).sort((a, b) => a - b);
@@ -399,7 +408,7 @@ function plan() {
   const dazu = (id, at, title, body) => { if (at > j) l.push({id, tag:id, at, title, body, ch:'baby', rep:0, until:0}); };
   const still = t => c.ruhe && inRuhe(t);
   if (c.rS && n.schlaf && !still(n.schlaf - 10 * MIN)) dazu('schlaf', n.schlaf - 10 * MIN, `${name} wird bald müde`, `Nächster Schlaf ungefähr um ${uhr(n.schlaf)} Uhr.`);
-  if (c.rE && n.essen) dazu('essen', n.essen, `Zeit zum Essen für ${name}`, `Letzte Mahlzeit um ${uhr(letzte('e').a)} Uhr.`);
+  if (c.rE && n.essen) dazu('essen', n.essen, `Zeit zum Essen für ${name}`, `Letzte Mahlzeit um ${uhr((D.still || letzte('e')).a)} Uhr.`);
   if (c.rW && n.windel && !still(n.windel)) dazu('windel', n.windel, 'Windel prüfen', `Zuletzt gewechselt um ${uhr(letzte('w').a)} Uhr.`);
   if (c.rM) for (const m of D.meds) {
     if (m.art === 'bedarf') { const ab = bedarfAb(m); if (ab > j) l.push({id:'med-' + m.id, tag:'med-' + m.id, at:ab, title:`${m.name} wäre wieder möglich`, body:'Nur geben, wenn es noch nötig ist.', ch:'med', rep:0, until:0}); continue; }
@@ -461,7 +470,7 @@ function uhrbild(n) {
   for (const g of n.gw.zeiten) { const a = slotZeit(h, uText(g.u)); x += `<path d="${bogen(a, a + Math.max(10, g.d) * MIN, 117)}" fill="none" stroke="var(--sl)" stroke-width="3" stroke-linecap="round" opacity=".8"/>`; }
   for (const e of D.ev) {
     if (e.t === 's') { const a = Math.max(e.a, h), b = Math.min(e.b || j, mo - MIN); if (b > a) x += `<path d="${bogen(a, Math.max(b, a + 3 * MIN), 132)}" fill="none" stroke="var(--sl)" stroke-width="26"/>`; }
-    else if (e.a >= h && e.a < mo && !e.aus) { const r = {e:108, w:96, m:84}[e.t], f = {e:'es', w:'wi', m:'me'}[e.t]; x += `<circle cx="${pkt(winkel(e.a), r).split(' ')[0]}" cy="${pkt(winkel(e.a), r).split(' ')[1]}" r="5" fill="var(--${f})"/>`; }
+    else if (e.t !== 'f' && e.a >= h && e.a < mo && !e.aus) { const r = {e:108, w:96, m:84}[e.t], f = {e:'es', w:'wi', m:'me'}[e.t]; x += `<circle cx="${pkt(winkel(e.a), r).split(' ')[0]}" cy="${pkt(winkel(e.a), r).split(' ')[1]}" r="5" fill="var(--${f})"/>`; }
   }
   x += `<path d="M${pkt(winkel(j), 116)}L${pkt(winkel(j), 148)}" stroke="var(--tx)" stroke-width="4" stroke-linecap="round"/>`;
   let o, m, u;
@@ -485,8 +494,11 @@ function heute() {
   if (N && !N.darfMelden()) o += `<div class="hin"><b>Erinnerungen sind aus</b><br>Ohne deine Erlaubnis kann dich die App nicht an Essen oder Medikamente erinnern.<br><button class="kn" style="margin-top:10px;background:var(--fl)" data-a="erlauben">Erlauben</button></div>`;
   o += uhrbild(n);
   o += `<button class="big" style="margin-top:6px" data-a="${s ? 'wach' : 'schlaf'}">${ic(s ? 'sonne' : 'mond')}${s ? 'Ist aufgewacht' : 'Schläft jetzt ein'}</button>`;
+  const fw = letzte('f'), rat = fw && Date.now() - fw.a < 12 * STD ? fieberRat(fw) : null;
+  if (rat && rat.stufe === 'n') o += `<div class="hin alarm"><b class="spaet">${grad(fw.c)}, gemessen ${vor(fw)}</b><br>${rat.text}</div>`;
+  o += stillen();
   o += '<h2>Als Nächstes</h2><div class="box">';
-  o += zeile('flasche', 'es', 'Essen', e ? `${esc(FK[e.k] || 'Mahlzeit')}${e.ml ? ', ' + esc(e.ml) + ' ml' : ''}, ${vor(e)}` : 'Tippen zum Eintragen', n.essen, 'neuE');
+  o += zeile('flasche', 'es', 'Essen', e ? `${essenText(e)}, ${vor(e)}` : 'Tippen zum Eintragen', n.essen, 'neuE');
   o += zeile('windel', 'wi', 'Windel', w ? `${WK[w.k] || 'Gewechselt'}, ${vor(w)}` : 'Tippen zum Eintragen', n.windel, 'neuW');
   const f = D.meds.filter(m => m.art === 'fest').map(m => [m, naechsteGabe(m)]).filter(x => x[1]).sort((a, b) => a[1] - b[1]);
   if (!f.length) o += zeile('pille', 'me', 'Medikamente', D.meds.length ? 'Nichts Festes geplant' : 'Erinnerung einrichten', null, 'tab', 'data-v="medizin"');
@@ -507,11 +519,84 @@ function heute() {
   o += '<button class="big zw" style="margin-top:12px" data-a="nachS">Schlaf nachtragen</button>';
   return o;
 }
+const essenText = e => {
+  if (e.li && e.re) return `Brust links ${+e.li} Min, rechts ${+e.re} Min`;
+  return esc(FK[e.k] || 'Mahlzeit') + (e.ml ? `, ${esc(e.ml)} ml` : e.li || e.re ? `, ${+(e.li || e.re)} Min` : '');
+};
+
+/* ---------- Still-Timer ---------- */
+const mmss = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return (s >= 3600 ? Math.floor(s / 3600) + ':' + p2(Math.floor(s / 60) % 60) : Math.floor(s / 60)) + ':' + p2(s % 60); };
+const stillMs = (seite, st = D.still) => st[seite] + (st.k === seite ? Date.now() - st.seit : 0);
+function stillen() {
+  const st = D.still;
+  if (st) return `<h2>Stillen</h2><div class="box" style="padding:16px"><p class="sub" style="text-align:center">${FK[st.k]}, seit ${uhr(st.a)} Uhr</p><p class="lauf es" id="stU">${mmss(stillMs(st.k))}</p><p class="sub" style="text-align:center;margin-bottom:12px" id="stG">Links ${mmss(stillMs('li'))}, rechts ${mmss(stillMs('re'))}</p><button class="big" data-a="stFertig">Fertig</button><button class="big zw" data-a="stSeite">Zu ${st.k === 'li' ? 'rechts' : 'links'} wechseln</button><button class="big zw" data-a="stWeg">Verwerfen</button></div>`;
+  if (!D.cfg.still) return '';
+  const l = D.ev.find(e => e.t === 'e' && (e.k === 'li' || e.k === 're')), dr = l && (l.k === 'li' ? 're' : 'li');
+  return `<h2>Stillen</h2><div class="zwei">${['li', 're'].map(k => `<button class="big zw" style="margin:0;flex-direction:column;gap:0" data-a="stStart" data-v="${k}">${k === 'li' ? 'Links' : 'Rechts'} starten${dr === k ? '<span class="st es">Jetzt dran</span>' : ''}</button>`).join('')}</div>`;
+}
+
+/* ---------- Fieber ---------- */
+const OK_ORT = {po:'im Po', oh:'im Ohr', st:'Stirn', ac:'unter dem Arm'};
+const grad = c => (+c).toFixed(1).replace('.', ',') + ' °C';
+function fieberRat(e) {
+  const m = alter(e.a).m, l = D.ev.filter(x => x.t === 'f' && x.a <= e.a);
+  let seit = e.a;
+  if (e.c >= 38) for (const x of l) { if (x.c < 38) break; seit = x.a; }
+  const lang = e.a - seit > (m < 24 ? 24 : 72) * STD;
+  const not = ' Trinkt dein Kind kaum, ist es schwer zu wecken, atmet es schwer oder krampft es: 112.';
+  if (m < 3 && e.c >= 38) return {stufe:'n', k:'Sofort zum Arzt', text:'Unter 3 Monaten ist das ein Notfall, auch wenn dein Baby sonst fit wirkt. Fahr sofort in die Praxis oder Kinderklinik. Nachts und am Wochenende hilft die 116 117.' + not};
+  if (e.c < 36) return {stufe:'n', k:'Sehr niedrig', text:'Zieh dein Kind warm an, nimm es auf den Körper und miss gleich noch einmal im Po. Bleibt der Wert unter 36 Grad, ruf sofort in der Praxis oder unter 116 117 an.' + not};
+  if (e.c >= 39) return {stufe:'n', k:'Hohes Fieber', text:'Ruf in der Kinderarztpraxis an, nachts und am Wochenende die 116 117.' + not};
+  if (lang) return {stufe:'n', k:'Schon länger erhöht', text:`Die Temperatur liegt seit über ${m < 24 ? 'einem Tag' : '3 Tagen'} bei 38 Grad oder mehr. Lass dein Kind ärztlich anschauen.` + not};
+  if (m < 3 && e.c >= 37.5 && e.k !== 'po') return {stufe:'t', k:'Bitte nachmessen', text:'Miss noch einmal im Po, das ist bei kleinen Babys am genauesten. Ab 38,0 Grad musst du sofort zum Arzt.'};
+  if (e.c >= 38) return {stufe:'t', k:e.c >= 38.5 ? 'Fieber' : 'Leicht erhöht', text:'Gib deinem Kind viel zu trinken und zieh es leicht an. Miss in ein paar Stunden wieder. Wirkt es krank oder machst du dir Sorgen, ruf in der Praxis an.'};
+  return {stufe:'j', k:'Kein Fieber', text:'Wirkt dein Kind trotzdem krank, ruf in der Praxis an.'};
+}
+function fieberBild() {
+  const j = Date.now(), ab = j - 72 * STD, l = D.ev.filter(e => e.t === 'f' && e.a >= ab).sort((a, b) => a.a - b.a);
+  if (l.length < 2) return '';
+  const g = D.ev.filter(e => e.t === 'm' && !e.aus && e.a >= ab), lo = Math.min(36, ...l.map(e => e.c)), hi = Math.max(40, ...l.map(e => e.c));
+  const x = t => 34 + (t - ab) / (72 * STD) * 314, y = c => 12 + (hi - c) / (hi - lo) * 118;
+  let o = `<svg class="woche" style="padding-top:8px" viewBox="0 0 360 172" role="img" aria-label="Temperatur der letzten 3 Tage">`;
+  for (let c = Math.ceil(lo); c <= hi; c++) o += `<line x1="34" x2="348" y1="${y(c)}" y2="${y(c)}" stroke="var(--${c === 38 ? 'no' : 'li'})" ${c === 38 ? 'stroke-dasharray="4 4"' : ''}/><text x="8" y="${y(c) + 4}">${c}°</text>`;
+  for (let i = 0; i < 4; i++) { const t = plusTage(tagVon(j), i - 3); if (t >= ab) o += `<line x1="${x(t)}" x2="${x(t)}" y1="12" y2="150" stroke="var(--li)"/>`; if (x(t) > 20 && x(t) < 322) o += `<text x="${Math.max(34, x(t) + 3)}" y="166">${new Date(t).toLocaleDateString('de-DE', {weekday:'short'})}</text>`; }
+  o += `<polyline points="${l.map(e => x(e.a) + ',' + y(e.c)).join(' ')}" fill="none" stroke="var(--tx)" stroke-width="2"/>` + l.map(e => `<circle cx="${x(e.a)}" cy="${y(e.c)}" r="4.500" fill="var(--${e.c >= 38 ? 'no' : 'ok'})" stroke="var(--fl)"/>`).join('');
+  o += g.map(e => `<rect x="${x(e.a) - 3}" y="138" width="6" height="12" rx="3" fill="var(--me)"/>`).join('');
+  return o + `</svg><div class="leg"><span>Gestrichelt: 38 Grad</span>${g.length ? '<span class="me"><i></i>Medikament gegeben</span>' : ''}</div>`;
+}
+function fieber() {
+  const l = D.ev.filter(e => e.t === 'f'), e = l[0];
+  let o = '<h2>Fieber</h2><div class="box">';
+  if (e) { const r = fieberRat(e), neu = Date.now() - e.a < 24 * STD; o += `<div class="reihe"><span class="kr me">${ic('thermo')}</span><span class="m"><b style="font-size:21px">${grad(e.c)}</b><span class="sub">${tagName(e.a)}, ${uhr(e.a)} Uhr${OK_ORT[e.k] ? ', ' + OK_ORT[e.k] : ''}</span></span>${neu ? `<span class="st ${r.stufe}">${r.k}</span>` : ''}</div>${neu && r.stufe !== 'j' ? `<div class="reihe"><span class="m">${r.text}</span></div>` : ''}`; }
+  o += fieberBild();
+  o += e ? l.slice(1, 5).map(x => `<button class="reihe" data-a="bearb" data-v="${esc(x.id)}"><span class="m">${grad(x.c)}</span><span class="sub">${tagName(x.a)}, ${uhr(x.a)}</span></button>`).join('') : '<p class="leer">Hier siehst du die Temperatur im Verlauf und wann du ein Medikament gegeben hast.</p>';
+  return o + `</div><button class="big zw" style="margin-top:12px" data-a="neuF">${ic('thermo')}Temperatur eintragen</button>`;
+}
+
+/* ---------- Übersicht für die Praxis ---------- */
+function fArzt() {
+  const h = tagVon(Date.now()), ab = plusTage(h, -6), tage = [...Array(7)].map((_, i) => plusTage(ab, i)), komma = n => String(Math.round(n * 10) / 10).replace('.', ',');
+  const z = tage.map(t => {
+    const e = D.ev.filter(x => x.a >= t && x.a < plusTage(t, 1)), w = e.filter(x => x.t === 'w'), f = e.filter(x => x.t === 'f').map(x => x.c), s = schlafAm(t);
+    return {t, s, e:e.filter(x => x.t === 'e').length, ml:e.reduce((a, x) => a + (x.t === 'e' && +x.ml || 0), 0), n:w.filter(x => x.k !== 'v').length, v:w.filter(x => x.k !== 'n').length, f:f.length ? Math.max(...f) : 0, da:s > 0 || e.length > 0};
+  });
+  const voll = z.filter(x => x.da && x.t !== h), mit = k => { const l = voll.filter(x => x[k]); return l.length ? l.reduce((a, x) => a + x[k], 0) / l.length : 0; };
+  const st = n => n ? komma(n) : '–', sz = ms => ms ? kurz(ms).replace(' h', '') .replace(/^(\d+) Min$/, (_, m) => '0:' + p2(m)) : '–';
+  const g = D.ev.filter(e => e.t === 'm' && !e.aus && e.a >= ab), namen = [...new Set(g.map(e => e.m))];
+  const fi = D.ev.filter(e => e.t === 'f' && e.a >= ab), kd = t => new Date(t).toLocaleDateString('de-DE', {weekday:'short', day:'numeric', month:'numeric'});
+  let o = `<h3>Übersicht für die Praxis</h3><p><b>${esc(D.baby.name)}</b>, geboren am ${dat(vonIso(D.baby.geb), 1)}, ${alterText()}</p><p class="sub">${dat(ab)} bis ${dat(h, 1)}</p>`;
+  o += `<table class="tab" style="margin-top:12px"><thead><tr><th>Tag</th><th>Schlaf<br>Std</th><th>Mahl-<br>zeiten</th><th>Flasche<br>ml</th><th>Nass</th><th>Stuhl</th></tr></thead><tbody>${z.map(x => `<tr><td>${kd(x.t)}</td><td>${sz(x.s)}</td><td>${st(x.e)}</td><td>${st(x.ml)}</td><td>${st(x.n)}</td><td>${st(x.v)}</td></tr>`).join('')}${voll.length > 1 ? `<tr style="font-weight:700"><td>Schnitt</td><td>${sz(mit('s'))}</td><td>${st(mit('e'))}</td><td>${mit('ml') ? Math.round(mit('ml')) : '–'}</td><td>${st(mit('n'))}</td><td>${st(mit('v'))}</td></tr>` : ''}</tbody></table>`;
+  o += '<p class="sub" style="margin-top:8px">Ein Strich heißt: nichts eingetragen. Der Schnitt zählt nur Tage mit Einträgen, ohne heute.</p>';
+  o += '<h2>Temperatur</h2>' + (fi.length ? `<table class="tab"><tbody>${fi.map(e => `<tr><td>${kd(e.a)}, ${uhr(e.a)}</td><td>${OK_ORT[e.k] || ''}</td><td><b class="${e.c >= 38 ? 'spaet' : ''}">${grad(e.c)}</b></td></tr>`).join('')}</tbody></table>` : '<p>Nichts eingetragen.</p>');
+  o += '<h2>Gegebene Medikamente</h2>' + (namen.length ? namen.map(id => { const l = g.filter(e => e.m === id), m = D.meds.find(x => x.id === id); return `<p style="margin-bottom:12px"><b>${esc(m ? m.name : l[0].name || 'Medikament')}</b>${m && m.dosis ? ', ' + esc(m.dosis) : ''}, ${l.length}-mal<br><span class="sub">${l.map(e => kd(e.a) + ' ' + uhr(e.a)).join(' · ')}</span></p>`; }).join('') : '<p>Nichts eingetragen.</p>');
+  blatt(o + '<button class="big" style="margin-top:18px" data-a="zu">Fertig</button>');
+}
 function eintrag(e) {
   const mm = D.meds.find(m => m.id === e.m);
   const [sym, f, t, s] = {
     s:() => ['mond', 'sl', e.b ? `Schlaf, ${dauer(e.b - e.a)}` : 'Schläft gerade', e.b ? `${uhr(e.a)} bis ${uhr(e.b)}` : `seit ${uhr(e.a)}`],
-    e:() => ['flasche', 'es', esc(FK[e.k] || 'Mahlzeit') + (e.ml ? `, ${esc(e.ml)} ml` : ''), uhr(e.a)],
+    e:() => ['flasche', 'es', essenText(e), uhr(e.a)],
+    f:() => ['thermo', 'me', 'Temperatur ' + grad(e.c), uhr(e.a) + (OK_ORT[e.k] ? ', ' + OK_ORT[e.k] : '')],
     w:() => ['windel', 'wi', 'Windel: ' + (WK[e.k] || 'gewechselt'), uhr(e.a)],
     m:() => ['pille', 'me', esc(mm ? mm.name : e.name || 'Medikament') + (e.aus ? ' ausgelassen' : ''), uhr(e.a)]
   }[e.t]();
@@ -533,6 +618,7 @@ function medizin() {
     const ab = bedarfAb(m), n = gaben(m).filter(e => e.a > j - 24 * STD).length;
     return `<div class="reihe"><span class="m"><b>${esc(m.name)}</b><span class="sub">${esc(m.dosis ? m.dosis + '. ' : '')}${n} von ${esc(m.max)} in 24 Stunden</span><br><span class="st ${ab > j ? 'n' : 'j'}">${ab > j ? `Frühestens ${tagName(ab) === 'Heute' ? '' : tagName(ab).toLowerCase() + ' '}um ${uhr(ab)}` : 'Wieder möglich, falls nötig'}</span></span><button class="kn ${ab > j ? '' : 'v'}" data-a="gabe" data-v="${esc(m.id)}">Geben</button></div>`;
   }).join('') + '</div>';
+  o += fieber();
   if (D.meds.length) o += '<h2>Alle Medikamente</h2><div class="box">' + D.meds.map(m => {
     const zu = m.ende && vonIso(m.ende) < h;
     const p = m.art === 'fest' ? (m.alle === 1 ? 'Täglich' : m.alle === 7 ? 'Jede Woche' : `Alle ${m.alle} Tage`) + ' um ' + m.zeiten.join(', ') + (zu ? ' (beendet)' : m.ende ? ' bis ' + dat(vonIso(m.ende)) : '') : `Mindestens ${m.abstand} Std Abstand, höchstens ${m.max}-mal in 24 Std`;
@@ -577,6 +663,7 @@ function verlauf() {
     for (const x of D.ev) if ((x.t === 'e' || x.t === 'w') && x.a >= t && x.a < e) o += `<circle cx="${px(x.a)}" cy="${y + (x.t === 'e' ? 6 : 14)}" r="3.200" fill="var(--${x.t === 'e' ? 'es' : 'wi'})" stroke="var(--fl)"/>`;
   }
   o += '</svg><div class="leg"><span class="sl"><i></i>Schlaf</span><span class="es"><i></i>Essen</span><span class="wi"><i></i>Windel</span></div></div>';
+  o += `<button class="big zw" style="margin-top:12px" data-a="arzt">${ic('termin')}Übersicht für die Praxis</button>`;
   const t = plusTage(h, -verTag), l = D.ev.filter(x => x.t === 's' ? x.a < plusTage(t, 1) && (x.b || Date.now()) > t : x.a >= t && x.a < plusTage(t, 1));
   o += `<h2>${tagName(t)}</h2><div class="zwei" style="margin-bottom:12px"><button class="big zw" data-a="tag" data-v="1">Tag davor</button><button class="big zw" style="margin:0;${verTag ? '' : 'visibility:hidden'}" data-a="tag" data-v="-1">Tag danach</button></div>`;
   o += `<div class="box"><div class="drei"><div class="sl"><b>${kurz(schlafAm(t))}</b><span class="sub">Schlaf</span></div><div class="es"><b>${anzahl('e', t)}</b><span class="sub">Mahlzeiten</span></div><div class="wi"><b>${anzahl('w', t)}</b><span class="sub">Windeln</span></div></div></div>`;
@@ -597,7 +684,11 @@ const leseZeit = id => { const v = $(id).value; return v ? new Date(v).getTime()
 const wahl = (o, k) => `<div class="wahl">${Object.entries(o).map(([a, b]) => `<button data-a="wahl" data-v="${a}" aria-pressed="${a === k}">${b}</button>`).join('')}</div>`;
 function fEssen(e) {
   const l = letzte('e'), k = e ? e.k : l ? ({li:'re', re:'li'}[l.k] || l.k) : 'fl';
-  blatt(`<h3>${e ? 'Mahlzeit ändern' : 'Mahlzeit eintragen'}</h3>${wahl(FK, k)}<div id="mlF" ${k === 'fl' ? '' : 'hidden'}><label class="f">Menge in ml (freiwillig)<input id="ml" type="number" inputmode="numeric" min="1" max="500" value="${esc(e ? e.ml || '' : l && l.ml || '')}"></label></div>${zeitFeld('za', 'Wann?', e ? e.a : Date.now())}${FEH}<button class="big" data-a="okE">Speichern</button>${e ? '<button class="big zw" data-a="loesch">Löschen</button>' : ''}${AB}`, {k, e});
+  blatt(`<h3>${e ? 'Mahlzeit ändern' : 'Mahlzeit eintragen'}</h3>${wahl(FK, k)}<div id="mlF" ${k === 'fl' ? '' : 'hidden'}><label class="f">Menge in ml (freiwillig)<input id="ml" type="number" inputmode="numeric" min="1" max="500" value="${esc(e ? e.ml || '' : l && l.ml || '')}"></label></div><div id="brF" class="zwei" style="margin-top:14px" ${k === 'li' || k === 're' ? '' : 'hidden'}><label class="f">Minuten links<input id="mli" type="number" inputmode="numeric" min="0" max="120" value="${esc(e && e.li || '')}"></label><label class="f">Minuten rechts<input id="mre" type="number" inputmode="numeric" min="0" max="120" value="${esc(e && e.re || '')}"></label></div>${zeitFeld('za', e && (e.li || e.re) ? 'Angefangen um' : 'Wann?', e ? e.a : Date.now())}${FEH}<button class="big" data-a="okE">Speichern</button>${e ? '<button class="big zw" data-a="loesch">Löschen</button>' : ''}${AB}`, {k, e});
+}
+function fFieber(e) {
+  const k = e ? e.k : 'po';
+  blatt(`<h3>${e ? 'Temperatur ändern' : 'Temperatur eintragen'}</h3><label class="f">Temperatur in Grad<input id="fc" type="text" inputmode="decimal" maxlength="5" autocomplete="off" placeholder="zum Beispiel 37,2" value="${e ? esc((+e.c).toFixed(1).replace('.', ',')) : ''}"></label><p class="sub" style="margin-bottom:8px">Wo gemessen? Bei Babys ist es im Po am genauesten. An anderen Stellen fällt der Wert oft niedriger aus.</p>${wahl({po:'Im Po', oh:'Im Ohr', st:'Stirn', ac:'Unter dem Arm'}, k)}${zeitFeld('za', 'Wann?', e ? e.a : Date.now())}${FEH}<button class="big" data-a="okF">Speichern</button>${e ? '<button class="big zw" data-a="loesch">Löschen</button>' : ''}${AB}`, {k, e});
 }
 function fWindel(e) {
   const k = e ? e.k : 'n';
@@ -633,7 +724,7 @@ function fEinst() {
   const op = (id, v, auto) => `<select id="${id}" data-c="zahl"><option value="0">Automatisch nach Alter (${kurz(auto * MIN)})</option>${[60,90,120,150,180,210,240,270,300,360].map(x => `<option value="${x}" ${v === x ? 'selected' : ''}>${dauer(x * MIN)}</option>`).join('')}</select>`;
   blatt(`<h3>Einstellungen</h3><label class="f">Name<input id="eN" maxlength="40" value="${esc(D.baby.name)}"></label><label class="f">Geburtsdatum<input id="eG" type="date" max="${iso(Date.now())}" value="${esc(D.baby.geb)}"></label>${FEH}
   <button class="big" data-a="okB">Name und Datum speichern</button>
-  <h2>Erinnerungen</h2>${sw('rS', 'Schlaf', '10 Minuten vorher')}${sw('rE', 'Essen')}${sw('rW', 'Windel')}${sw('rM', 'Medikamente', 'Mit zweiter Erinnerung nach 30 Minuten')}${sw('ruhe', 'Nachtruhe', 'Keine Meldungen für Schlaf und Windel')}
+  <h2>Erinnerungen</h2>${sw('rS', 'Schlaf', '10 Minuten vorher')}${sw('rE', 'Essen')}${sw('rW', 'Windel')}${sw('rM', 'Medikamente', 'Mit zweiter Erinnerung nach 30 Minuten')}${sw('still', 'Still-Timer', 'Auf der Startseite anzeigen')}${sw('ruhe', 'Nachtruhe', 'Keine Meldungen für Schlaf und Windel')}
   <div class="zwei" style="margin-top:12px"><label class="f">Nacht von<input id="von" type="time" data-c="zeit" value="${c.von}"></label><label class="f">bis<input id="bis" type="time" data-c="zeit" value="${c.bis}"></label></div>
   ${N ? '<button class="big zw" style="margin-top:14px" data-a="probe">Erinnerung testen</button>' : ''}
   <h2>Abstände</h2><label class="f">Zwischen den Mahlzeiten${op('essen', c.essen, stufe(ESSEN, alter().m)[1])}</label><label class="f">Zwischen den Windeln${op('windel', c.windel, stufe(WINDEL, alter().m)[1])}</label>
@@ -651,10 +742,30 @@ const TU = {
   schlaf: () => { weg('schlaf'); dazu({t:'s', a:Date.now(), b:null}, 'Schlaf gestartet'); },
   wach: () => { const s = laeuft(); if (!s) return; s.b = Math.max(Date.now(), s.a + 1000); speichern(); melden('Aufgewacht eingetragen', () => { if (!laeuft()) { s.b = null; speichern(); } }); },
   termine: () => { TU.tab('tipps'); $('#termine').scrollIntoView(); },
+  neuF: () => fFieber(), arzt: fArzt,
+  okF: () => {
+    const a = leseZeit('#za'), f = pruef(a), c = Math.round(parseFloat($('#fc').value.replace(',', '.')) * 10) / 10, alt = B.e;
+    if (!(c >= 34 && c <= 43)) return feh('Bitte gib eine Temperatur zwischen 34 und 43 Grad ein.');
+    if (f) return feh(f);
+    const n = {t:'f', a, c, k:B.k}; fertig(alt, n, 'Temperatur eingetragen', 'fieber');
+    const e = alt || n, r = fieberRat(e);
+    if (e === letzte('f') && r.stufe !== 'j') { $('#meld').style.display = 'none'; blatt(`<h3 class="${r.stufe === 'n' ? 'spaet' : ''}">${grad(c)}: ${r.k}</h3><p>${r.text}</p><button class="big" style="margin-top:18px" data-a="zu">Verstanden</button>`); }
+  },
+  stStart: v => { if (D.still) return; const j = Date.now(); D.still = {a:j, k:v, seit:j, li:0, re:0}; weg('essen'); speichern(); },
+  stSeite: () => { const s = D.still; if (!s) return; const j = Date.now(); s[s.k] += j - s.seit; s.k = s.k === 'li' ? 're' : 'li'; s.seit = j; speichern(); },
+  stWeg: () => { const s = D.still; D.still = null; speichern(); melden('Verworfen', () => { if (!D.still) { D.still = s; speichern(); } }); },
+  stFertig: () => {
+    const s = D.still; if (!s) return;
+    const min = k => { const ms = stillMs(k, s); return ms < 20000 ? 0 : Math.max(1, Math.round(ms / MIN)); }, li = min('li'), re = min('re');
+    D.still = null;
+    // Timer vergessen: Zeit lieber von Hand eintragen lassen
+    if (li + re > 60) { const e = {id:neuId(), t:'e', a:s.a, b:null, k:s.k, ml:0, li:0, re:0}; D.ev.push(e); speichern(); fEssen(e); return feh(`Der Timer lief ${dauer((li + re) * MIN)}. Trag bitte ein, wie lange es wirklich war.`); }
+    dazu({t:'e', a:s.a, b:null, k:s.k, ml:0, li, re}, 'Stillen eingetragen');
+  },
   neuE: () => fEssen(), neuW: () => fWindel(), nachS: () => fSchlaf(), einst: fEinst, zu,
-  bearb: v => { const e = D.ev.find(x => x.id === v); if (e) ({s:fSchlaf, e:fEssen, w:fWindel, m:fMedEv})[e.t](e); },
-  wahl: (v, b) => { B.k = v; b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); if ($('#mlF')) $('#mlF').hidden = v !== 'fl'; if ($('#fest')) { $('#fest').hidden = v !== 'fest'; $('#bedarf').hidden = v !== 'bedarf'; } },
-  okE: () => { const a = leseZeit('#za'), f = pruef(a), ml = Math.round(+$('#ml').value) || 0; if (f) return feh(f); if (B.k === 'fl' && (ml < 0 || ml > 500)) return feh('Bitte eine Menge bis 500 ml angeben.'); fertig(B.e, {t:'e', a, k:B.k, ml:B.k === 'fl' ? ml : 0}, 'Mahlzeit eingetragen', 'essen'); },
+  bearb: v => { const e = D.ev.find(x => x.id === v); if (e) ({s:fSchlaf, e:fEssen, w:fWindel, m:fMedEv, f:fFieber})[e.t](e); },
+  wahl: (v, b) => { B.k = v; b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); if ($('#mlF')) { $('#mlF').hidden = v !== 'fl'; $('#brF').hidden = v !== 'li' && v !== 're'; } if ($('#fest')) { $('#fest').hidden = v !== 'fest'; $('#bedarf').hidden = v !== 'bedarf'; } },
+  okE: () => { const a = leseZeit('#za'), f = pruef(a), ml = Math.round(+$('#ml').value) || 0; if (f) return feh(f); if (B.k === 'fl' && (ml < 0 || ml > 500)) return feh('Bitte eine Menge bis 500 ml angeben.'); const br = B.k === 'li' || B.k === 're', li = br ? Math.round(+$('#mli').value) || 0 : 0, re = br ? Math.round(+$('#mre').value) || 0 : 0; if (li < 0 || re < 0 || li > 120 || re > 120) return feh('Bitte höchstens 120 Minuten pro Seite angeben.'); fertig(B.e, {t:'e', a, k:B.k, ml:B.k === 'fl' ? ml : 0, li, re}, 'Mahlzeit eingetragen', 'essen'); },
   okW: () => { const a = leseZeit('#za'), f = pruef(a); if (f) return feh(f); fertig(B.e, {t:'w', a, k:B.k}, 'Windel eingetragen', 'windel'); },
   okS: () => {
     const a = leseZeit('#za'), offen = B.e && !B.e.b && !$('#zb').value, b = offen ? null : leseZeit('#zb'), f = pruef(a) || (offen ? '' : pruef(b));
@@ -736,6 +847,7 @@ document.addEventListener('change', ev => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && B) zu(); });
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => B ? thema() : zeigen());
+setInterval(() => { if (D.still && !B && $('#stU') && !document.hidden) { $('#stU').textContent = mmss(stillMs(D.still.k)); $('#stG').textContent = `Links ${mmss(stillMs('li'))}, rechts ${mmss(stillMs('re'))}`; } }, 1000);
 setInterval(() => { if (!B && D.baby && !document.hidden) zeigen(); }, 20000);
 zeigen(); planen();
 try { const v = localStorage.getItem('jb-version'); if (v && v !== VERSION && N) melden('JustBaby ist jetzt auf Version ' + VERSION); localStorage.setItem('jb-version', VERSION); } catch (e) {}

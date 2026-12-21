@@ -1,12 +1,12 @@
 // Erzeugt von html_bauen.py. Speichert die App auf dem Gerät, damit sie ohne Internet läuft.
-const STAND = 'justbaby-2e15eee8fd9d';
+const STAND = 'justbaby-ea4abb48a4a3';
 const DATEIEN = ['./', 'app.webmanifest', 'symbol-180.png', 'symbol-512.png'];
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(STAND);
   await Promise.all(DATEIEN.map(async d => {
-    const r = await fetch(d + '?v=2e15eee8fd9d', {cache:'reload'});
+    const r = await fetch(d + '?v=ea4abb48a4a3', {cache:'reload'});
     if (!r.ok) throw new Error(d);
-    if (d === './' && !(await r.clone().text()).includes('2e15eee8fd9d')) throw new Error('alter Stand');
+    if (d === './' && !(await r.clone().text()).includes('ea4abb48a4a3')) throw new Error('alter Stand');
     await c.put(d, r);
   }));
   await self.skipWaiting();

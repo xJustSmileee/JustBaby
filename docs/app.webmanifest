@@ -9,12 +9,12 @@
  "theme_color": "#e9edf5",
  "icons": [
   {
-   "src": "symbol-180.png",
+   "src": "symbol-180.png?v=41a74453",
    "sizes": "180x180",
    "type": "image/png"
   },
   {
-   "src": "symbol-512.png",
+   "src": "symbol-512.png?v=41a74453",
    "sizes": "512x512",
    "type": "image/png"
   }

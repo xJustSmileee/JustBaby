@@ -12,6 +12,11 @@ def frei(f):
         rb = ImageChops.lighter(r, bl)
         m = ImageChops.subtract(g, rb).point(lambda v: 0 if v > 40 else 255)
         b = Image.merge('RGB', (r, ImageChops.darker(g, rb), bl))
+    elif min(px[0], px[2]) > px[1] + 60:  # Magenta, fuer Motive mit viel Gruen
+        mi = ImageChops.darker(r, bl); ueber = ImageChops.subtract(mi, g)
+        m = ueber.point(lambda v: 0 if v > 90 else 255)
+        rest = ImageChops.subtract(ueber, Image.new('L', b.size, 25))
+        b = Image.merge('RGB', (ImageChops.subtract(r, rest), g, ImageChops.subtract(bl, rest)))
     else:  # nur was vom Rand aus erreichbar ist
         tief = ImageChops.darker(ImageChops.darker(r, g), bl); hoch = ImageChops.lighter(ImageChops.lighter(r, g), bl)
         leer = ImageChops.darker(tief.point(lambda v: 255 * (v > 225)), ImageChops.subtract(hoch, tief).point(lambda v: 255 * (v < 9)))

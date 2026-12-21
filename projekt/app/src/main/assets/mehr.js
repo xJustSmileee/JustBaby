@@ -235,7 +235,7 @@ function einstHandy(sw) {
 window.babySicher = ok => { melden(ok ? 'Sicherung gespeichert' : 'Sichern hat nicht geklappt'); if (B && B.einst) fEinst(); };
 
 /* ---------- Designs ---------- */
-const DESIGNS = {mond:'Mond', teddy:'Teddybär', stern:'Sterne', baby:'Baby'};
+const DESIGNS = {mond:'Mond', teddy:'Teddybär', stern:'Sterne', baby:'Baby', regen:'Regenbogen', safari:'Dschungel', meer:'Meer', hase:'Häschen'};
 // Symbol der App -> Bild im Look
 const SYMBOL = {mond:'schlaf', flasche:'flasche', windel:'windel', pille:'medizin', sonne:'sonne', buch:'buch', verlauf:'diagramm', herz:'herz', termin:'kalender', thermo:'fieber', zahn:'zahn', loeffel:'brei', stift:'notiz', waage:'waage', liste:'liste', kacheln:'mehr'};
 // Schriftfarbe auf den gemalten Knöpfen: [Hauptknopf, Schatten, Nebenknopf, Schatten]
@@ -243,7 +243,11 @@ const KNOPFTEXT = {
   teddy:['#fff', '0 1px 3px #3a1505,0 0 6px #3a1505', '#3a2010', 'none'],
   mond:['#1b1f4a', 'none', '#fff8dc', '0 1px 3px #060a24'],
   stern:['#3a2400', 'none', '#fff', '0 1px 3px #1b0d3a,0 0 5px #1b0d3a'],
-  baby:['#5a1230', 'none', '#5a1230', 'none']
+  baby:['#5a1230', 'none', '#5a1230', 'none'],
+  regen:['#2b2a55', 'none', '#1f3f63', 'none'],
+  safari:['#3a2408', 'none', '#fff', '0 1px 3px #0c2606,0 0 5px #0c2606'],
+  meer:['#3d2508', 'none', '#052a45', '0 0 4px #c4f3ff,0 0 6px #c4f3ff'],
+  hase:['#3f2a55', 'none', '#2e1150', 'none']
 };
 let lookAn = '';
 function look(d, dk) {

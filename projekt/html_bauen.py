@@ -17,7 +17,7 @@ d, q = w.parent / 'docs', w / 'web'
 d.mkdir(exist_ok=True)
 kopf = '''<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#e9edf5">
+<meta name="theme-color" content="#e6e9f6">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="JustBaby">
@@ -33,7 +33,7 @@ sw = (q / 'sw.js').read_text('utf-8')
 stand = hashlib.sha256((s + sw + (q / 'symbol.png').read_bytes().hex()).encode()).hexdigest()[:12]
 (d / 'index.html').write_text(s.replace('<head>', f'<head>\n<!-- {stand} -->', 1), 'utf-8', newline='\n')
 (d / 'sw.js').write_text(sw.replace('__HASH__', stand), 'utf-8', newline='\n')
-(d / 'app.webmanifest').write_text(json.dumps({'name': 'JustBaby', 'short_name': 'JustBaby', 'lang': 'de', 'start_url': './', 'scope': './', 'display': 'standalone', 'background_color': '#e9edf5', 'theme_color': '#e9edf5',
+(d / 'app.webmanifest').write_text(json.dumps({'name': 'JustBaby', 'short_name': 'JustBaby', 'lang': 'de', 'start_url': './', 'scope': './', 'display': 'standalone', 'background_color': '#e6e9f6', 'theme_color': '#e6e9f6',
     'icons': [{'src': f'symbol-{g}.png?v={marke}', 'sizes': f'{g}x{g}', 'type': 'image/png'} for g in (180, 512)]}, indent=1), 'utf-8', newline='\n')
 for g in (180, 512): Image.open(q / 'symbol.png').resize((g, g), Image.LANCZOS).save(d / f'symbol-{g}.png')
 (d / '.nojekyll').write_text('')

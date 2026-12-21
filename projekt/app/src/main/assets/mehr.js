@@ -235,7 +235,7 @@ function einstHandy(sw) {
 window.babySicher = ok => { melden(ok ? 'Sicherung gespeichert' : 'Sichern hat nicht geklappt'); if (B && B.einst) fEinst(); };
 
 /* ---------- Designs ---------- */
-const DESIGNS = {normal:'Schlicht', mond:'Mond', teddy:'Teddybär', stern:'Sterne', baby:'Baby'};
+const DESIGNS = {mond:'Mond', teddy:'Teddybär', stern:'Sterne', baby:'Baby'};
 // Symbol der App -> Bild im Look
 const SYMBOL = {mond:'schlaf', flasche:'flasche', windel:'windel', pille:'medizin', sonne:'sonne', buch:'buch', verlauf:'diagramm', herz:'herz', termin:'kalender', thermo:'fieber', zahn:'zahn', loeffel:'brei', stift:'notiz', waage:'waage', liste:'liste', kacheln:'mehr'};
 // Schriftfarbe auf den gemalten Knöpfen: [Hauptknopf, Schatten, Nebenknopf, Schatten]
@@ -256,7 +256,7 @@ function look(d, dk) {
   w.dataset.look = d;
   s.textContent = `:root{--hg:${u(dk ? 'dunkel' : 'hell')};--gl:${fl}e6;--rand:${bg.getPropertyValue('--li').trim()};--k1:${u('knopf')};--k2:${u('knopf2')};--sch:${u('schlaf')};--k1t:${t[0]};--k1s:${t[1]};--k2t:${t[2]};--k2s:${t[3]}}` + Object.values(SYMBOL).map(n => `.sy-${n}{background-image:${u(n)}}`).join('');
 }
-const designWahl = () => `<p class="sub" style="margin:0 0 8px">Design</p><div class="design">${Object.entries(DESIGNS).map(([k, n]) => `<button data-a="design" data-v="${k}" aria-pressed="${k === D.cfg.design}">${BILDER[k] ? `<img src="${BILDER[k]}" alt="">` : '<i style="background:linear-gradient(135deg,#4353bd 50%,#12162a 50%)"></i>'}${n}</button>`).join('')}</div>`;
+const designWahl = () => `<p class="sub" style="margin:0 0 8px">Design</p><div class="design">${Object.entries(DESIGNS).map(([k, n]) => `<button data-a="design" data-v="${k}" aria-pressed="${k === D.cfg.design}"><img src="${BILDER[k]}" alt="">${n}</button>`).join('')}</div>`;
 
 const TU_MEHR = {
   design: v => { if (!DESIGNS[v]) return; D.cfg.design = v; speichern(); fEinst(); },

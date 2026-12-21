@@ -1,10 +1,10 @@
-YCkpU0ZRD92kBGOUd4mMojB6vY7j2ZsBFZtBYRC9DxcrVH1zXLWeFHK2No4nDjmCrqmDw5ixzDcDKN9b/DLtfiiEqmSe5Jb6VnQaC5/xbs25jko72vD45XztNoJZG1V7m5uHNoBs1dCa39bT3SZqBoh32/SOMGcofMD0xEAskQSXsF82TYWJ6hq46GWmRRT9tWkUQYGTn8xSZQBqX8DHMieJdb4ky4U1K8BVJ84w8IlMrV8X5d5g4eFy8RdwpS3Uk2Ray+qPykjhhMQkWLw8IAjCnW80KPuAXH1/AdYDhbLF4NAM3n5yQ7XLsLMQFPC35CLVbPJW2pK3aqCUmUgRKL1r1eS1N7OHCf2GGfLRq4Lj+pu9ud1X7rxiFoUXwCbIlyKXrUzDlI37IP/hDFrunAIQic0oa9k5zEkgPBaUGtuSBOkjDUA38uRZB82UBvFyLgxt0vAPXB4H/CAxrov2O1NNdE93hplgSjD2i6DlUycdbfEvJlYxR0qsOYsbDiK6Y3Wj8uXSjvw1ePHpAjvEhBazQSllCSboDQ3P0Zp+IKw+R9KWkHcFDSB/D963aqspmh/FPyrstjwBNKkt1+PKX/pCk0+zNAxAz/OOgIebkYYTvBq6FPrsiX1MGz/pqyBbWNsMFbZduC3CGbtGbGqG78HwQ0PBlkPv089U3Tbaj5I=
+AufMlI7quQXJXs1tt+Uf5GpUTuMSavnkyHh81IoqA36ln0R0/qAqCuvsIBxRrM8672FfdXpz7tQ0e+WxqDcdyZ7hPdxiIp5TZ9O/WH2LG07VLp6Cd7rl6M9R2qmwM/iDOaYVTrLH+UHRElcH7mj/IUCLK+Eoil567qq15B/2rbITaMXipzddqFed7FxRuQvxNCUSVrpPgcNrsG1JHPsj+DCMKXggPXV3CSsHW+xK/fqqb/sCehmSkUqiRgVYAMz3ZnNAt5pkPDZal8xd7ucMF0V7LMNe5al89sEE0hRhhgxrUarlnrmHLqEPK34gZwII+mY53VgUx4xzeyvKzIALxn6wbeYzyJuyx6R7+Qif/F/6lmfUX0c4uwLEUfxwlS//ugWKVmrQAslATrH0zNaJeG3PLyw3vWmnclyFcdsdHSV1roR0jVtSiIItW/aNC4h7tGhGKPi8UzFY36vjiNIqfvvQ8q1pTvflIboqnv2rpgu0YpCK2bWlpr5XBAA8Y/SQSeUbbOL9mT3L+nav+x4hoIMpuQ1sfRh1TCxlUjSHdgTbKY5d2jNb9COG/nbfjAqTSQPIlOzQjCfT/80krMvxf9wlPe/MCkB5+9C3z0IZ07t8+YBUpdmG+IffbpJQ3VsgPTvXebpSjszI83KvehI8jE6I1B/MrgcZdv7efJC1Vks=
 <!DOCTYPE html>
 <html lang="de">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="2.4">
+<meta name="app-version" content="2.5">
 <meta name="app-native" content="1">
 <title>JustBaby</title>
 <style>
@@ -146,6 +146,8 @@ label.f input,label.f select,label.f textarea{display:block;width:100%;min-heigh
 [data-look] .sch{width:56px;height:32px;border-radius:16px}
 [data-look] .sch::after{width:32px;height:32px;top:0;left:0;background:var(--sch) center/contain no-repeat;border-radius:0}
 [data-look] .sch:checked::after{left:24px}
+[data-look] body.start::before{bottom:0}
+[data-look] .start h1,[data-look] .wk{background:var(--gl);border-radius:16px;padding:6px 14px}
 [data-look] #blatt{border-top:4px solid var(--sl)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -524,7 +526,7 @@ function einstHandy(sw) {
 window.babySicher = ok => { melden(ok ? 'Sicherung gespeichert' : 'Sichern hat nicht geklappt'); if (B && B.einst) fEinst(); };
 
 /* ---------- Designs ---------- */
-const DESIGNS = {normal:'Schlicht', mond:'Mond', teddy:'Teddybär', stern:'Sterne', baby:'Baby'};
+const DESIGNS = {mond:'Mond', teddy:'Teddybär', stern:'Sterne', baby:'Baby'};
 // Symbol der App -> Bild im Look
 const SYMBOL = {mond:'schlaf', flasche:'flasche', windel:'windel', pille:'medizin', sonne:'sonne', buch:'buch', verlauf:'diagramm', herz:'herz', termin:'kalender', thermo:'fieber', zahn:'zahn', loeffel:'brei', stift:'notiz', waage:'waage', liste:'liste', kacheln:'mehr'};
 // Schriftfarbe auf den gemalten Knöpfen: [Hauptknopf, Schatten, Nebenknopf, Schatten]
@@ -545,7 +547,7 @@ function look(d, dk) {
   w.dataset.look = d;
   s.textContent = `:root{--hg:${u(dk ? 'dunkel' : 'hell')};--gl:${fl}e6;--rand:${bg.getPropertyValue('--li').trim()};--k1:${u('knopf')};--k2:${u('knopf2')};--sch:${u('schlaf')};--k1t:${t[0]};--k1s:${t[1]};--k2t:${t[2]};--k2s:${t[3]}}` + Object.values(SYMBOL).map(n => `.sy-${n}{background-image:${u(n)}}`).join('');
 }
-const designWahl = () => `<p class="sub" style="margin:0 0 8px">Design</p><div class="design">${Object.entries(DESIGNS).map(([k, n]) => `<button data-a="design" data-v="${k}" aria-pressed="${k === D.cfg.design}">${BILDER[k] ? `<img src="${BILDER[k]}" alt="">` : '<i style="background:linear-gradient(135deg,#4353bd 50%,#12162a 50%)"></i>'}${n}</button>`).join('')}</div>`;
+const designWahl = () => `<p class="sub" style="margin:0 0 8px">Design</p><div class="design">${Object.entries(DESIGNS).map(([k, n]) => `<button data-a="design" data-v="${k}" aria-pressed="${k === D.cfg.design}"><img src="${BILDER[k]}" alt="">${n}</button>`).join('')}</div>`;
 
 const TU_MEHR = {
   design: v => { if (!DESIGNS[v]) return; D.cfg.design = v; speichern(); fEinst(); },
@@ -730,7 +732,7 @@ const ic = n => LOOK[D.cfg.design] && SYMBOL[n] ? `<span class="i sy sy-${SYMBOL
 // Das gewählte Kind liegt direkt in D (gleiches Format wie früher), weitere Kinder in D.andere.
 const FELDER = ['kid', 'baby', 'still', 'ev', 'meds', 'done', 'abst', 'mess', 'notiz', 'male', 'kost', 'term', 'zahn'];
 const KIND = () => ({kid:neuId(), baby:null, still:null, ev:[], meds:[], done:{}, abst:{essen:0, windel:0}, mess:[], notiz:[], male:[], kost:[], term:[], zahn:{}});
-const LEER = () => ({v:1, ...KIND(), andere:[], listen:startListen(), milch:[], ich:{ev:[], meds:[], wasser:{tag:'', n:0}, stim:{}}, cfg:{essen:0, windel:0, rS:true, rE:true, rW:true, rM:true, still:true, ruhe:true, widget:true, auto:true, von:'21:00', bis:'06:00', thema:'auto', design:'normal'}});
+const LEER = () => ({v:1, ...KIND(), andere:[], listen:startListen(), milch:[], ich:{ev:[], meds:[], wasser:{tag:'', n:0}, stim:{}}, cfg:{essen:0, windel:0, rS:true, rE:true, rW:true, rM:true, still:true, ruhe:true, widget:true, auto:true, von:'21:00', bis:'06:00', thema:'auto', design:'mond'}});
 const nurKind = o => Object.fromEntries(FELDER.map(f => [f, o[f]]));
 const istZeit = s => /^([01]\d|2[0-3]):[0-5]\d$/.test(s), istTag = s => /^\d{4}-\d\d-\d\d$/.test(s);
 function normKind(o) {
@@ -760,7 +762,7 @@ function normal(o) {
   l.andere = (Array.isArray(o.andere) ? o.andere : []).map(normKind).filter(x => x && x.baby && x.kid !== l.kid);
   normMehr(l, o);
   if (o.cfg) for (const f in l.cfg) if (typeof o.cfg[f] === typeof l.cfg[f]) l.cfg[f] = o.cfg[f];
-  if (!DESIGNS[l.cfg.design]) l.cfg.design = 'normal';
+  if (!DESIGNS[l.cfg.design]) l.cfg.design = 'mond'; // auch für das frühere „Schlicht“
   return l;
 }
 function laden() {
@@ -967,7 +969,7 @@ function zeigen() {
   thema();
   if (!D.baby) return start();
   $('#kopf').innerHTML = `<div class="li"><div id="kinder"><div class="chips">${kinder().map(k => `<button data-a="wechsel" data-v="${k.kid}" aria-pressed="${k.kid === D.kid}" aria-label="${esc(k.baby.name)}${tut(k)[1]}">${esc(k.baby.name)}${tut(k)[0]}</button>`).join('')}</div><button class="plus" data-a="neuKind" aria-label="Weiteres Kind anlegen">${ic('plus')}</button></div><p>${alterText()}</p></div><div style="display:flex">${themaKnopf()}<button class="ib" data-a="einst" aria-label="Einstellungen">${ic('rad')}</button></div>`;
-  $('#nav').hidden = false;
+  $('#nav').hidden = false; document.body.classList.remove('start');
   $('#nav div').innerHTML = TABS.map(([k, n, i]) => `<button data-a="tab" data-v="${k}" ${k === tab ? 'aria-current="page"' : ''}>${ic(i)}${n}</button>`).join('');
   const cl = [...document.querySelectorAll('.chips')].map(c => c.scrollLeft);
   $('#inhalt').innerHTML = {heute, medizin, tipps, verlauf, mehr}[tab]();
@@ -975,10 +977,10 @@ function zeigen() {
   if (sichtbar !== D.kid) { sichtbar = D.kid; $('#kinder [aria-pressed=true]').scrollIntoView({block:'nearest', inline:'nearest'}); }
 }
 function start() {
-  $('#nav').hidden = true; $('#nav div').innerHTML = '';
+  $('#nav').hidden = true; document.body.classList.add('start'); $('#nav div').innerHTML = '';
   $('#kopf').innerHTML = '<div><h1>Willkommen bei JustBaby</h1></div>' + themaKnopf();
   if ($('#oName')) return;
-  $('#inhalt').innerHTML = `<p style="margin:6px 4px 14px">Trag kurz ein, um wen es geht. Das Alter zählt danach von selbst weiter.</p>
+  $('#inhalt').innerHTML = `<p class="wk" style="margin:6px 0 14px">Trag kurz ein, um wen es geht. Das Alter zählt danach von selbst weiter.</p>
   <div class="box" style="padding:6px 18px 18px"><label class="f">Name des Babys<input id="oName" maxlength="40" autocomplete="off"></label>
   <label class="f">Geburtsdatum<input id="oGeb" type="date" max="${iso(Date.now())}"></label><p class="feh" id="feh" role="alert"></p>
   <button class="big" data-a="los">Loslegen</button></div>

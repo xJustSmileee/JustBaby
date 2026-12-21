@@ -32,7 +32,7 @@ const ic = n => LOOK[D.cfg.design] && SYMBOL[n] ? `<span class="i sy sy-${SYMBOL
 // Das gewählte Kind liegt direkt in D (gleiches Format wie früher), weitere Kinder in D.andere.
 const FELDER = ['kid', 'baby', 'still', 'ev', 'meds', 'done', 'abst', 'mess', 'notiz', 'male', 'kost', 'term', 'zahn'];
 const KIND = () => ({kid:neuId(), baby:null, still:null, ev:[], meds:[], done:{}, abst:{essen:0, windel:0}, mess:[], notiz:[], male:[], kost:[], term:[], zahn:{}});
-const LEER = () => ({v:1, ...KIND(), andere:[], listen:startListen(), milch:[], ich:{ev:[], meds:[], wasser:{tag:'', n:0}, stim:{}}, cfg:{essen:0, windel:0, rS:true, rE:true, rW:true, rM:true, still:true, ruhe:true, widget:true, auto:true, von:'21:00', bis:'06:00', thema:'auto', design:'normal'}});
+const LEER = () => ({v:1, ...KIND(), andere:[], listen:startListen(), milch:[], ich:{ev:[], meds:[], wasser:{tag:'', n:0}, stim:{}}, cfg:{essen:0, windel:0, rS:true, rE:true, rW:true, rM:true, still:true, ruhe:true, widget:true, auto:true, von:'21:00', bis:'06:00', thema:'auto', design:'mond'}});
 const nurKind = o => Object.fromEntries(FELDER.map(f => [f, o[f]]));
 const istZeit = s => /^([01]\d|2[0-3]):[0-5]\d$/.test(s), istTag = s => /^\d{4}-\d\d-\d\d$/.test(s);
 function normKind(o) {
@@ -62,7 +62,7 @@ function normal(o) {
   l.andere = (Array.isArray(o.andere) ? o.andere : []).map(normKind).filter(x => x && x.baby && x.kid !== l.kid);
   normMehr(l, o);
   if (o.cfg) for (const f in l.cfg) if (typeof o.cfg[f] === typeof l.cfg[f]) l.cfg[f] = o.cfg[f];
-  if (!DESIGNS[l.cfg.design]) l.cfg.design = 'normal';
+  if (!DESIGNS[l.cfg.design]) l.cfg.design = 'mond'; // auch für das frühere „Schlicht“
   return l;
 }
 function laden() {
@@ -269,7 +269,7 @@ function zeigen() {
   thema();
   if (!D.baby) return start();
   $('#kopf').innerHTML = `<div class="li"><div id="kinder"><div class="chips">${kinder().map(k => `<button data-a="wechsel" data-v="${k.kid}" aria-pressed="${k.kid === D.kid}" aria-label="${esc(k.baby.name)}${tut(k)[1]}">${esc(k.baby.name)}${tut(k)[0]}</button>`).join('')}</div><button class="plus" data-a="neuKind" aria-label="Weiteres Kind anlegen">${ic('plus')}</button></div><p>${alterText()}</p></div><div style="display:flex">${themaKnopf()}<button class="ib" data-a="einst" aria-label="Einstellungen">${ic('rad')}</button></div>`;
-  $('#nav').hidden = false;
+  $('#nav').hidden = false; document.body.classList.remove('start');
   $('#nav div').innerHTML = TABS.map(([k, n, i]) => `<button data-a="tab" data-v="${k}" ${k === tab ? 'aria-current="page"' : ''}>${ic(i)}${n}</button>`).join('');
   const cl = [...document.querySelectorAll('.chips')].map(c => c.scrollLeft);
   $('#inhalt').innerHTML = {heute, medizin, tipps, verlauf, mehr}[tab]();
@@ -277,10 +277,10 @@ function zeigen() {
   if (sichtbar !== D.kid) { sichtbar = D.kid; $('#kinder [aria-pressed=true]').scrollIntoView({block:'nearest', inline:'nearest'}); }
 }
 function start() {
-  $('#nav').hidden = true; $('#nav div').innerHTML = '';
+  $('#nav').hidden = true; document.body.classList.add('start'); $('#nav div').innerHTML = '';
   $('#kopf').innerHTML = '<div><h1>Willkommen bei JustBaby</h1></div>' + themaKnopf();
   if ($('#oName')) return;
-  $('#inhalt').innerHTML = `<p style="margin:6px 4px 14px">Trag kurz ein, um wen es geht. Das Alter zählt danach von selbst weiter.</p>
+  $('#inhalt').innerHTML = `<p class="wk" style="margin:6px 0 14px">Trag kurz ein, um wen es geht. Das Alter zählt danach von selbst weiter.</p>
   <div class="box" style="padding:6px 18px 18px"><label class="f">Name des Babys<input id="oName" maxlength="40" autocomplete="off"></label>
   <label class="f">Geburtsdatum<input id="oGeb" type="date" max="${iso(Date.now())}"></label><p class="feh" id="feh" role="alert"></p>
   <button class="big" data-a="los">Loslegen</button></div>

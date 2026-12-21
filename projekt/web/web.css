@@ -1,0 +1,15 @@
+body{padding-top:env(safe-area-inset-top);-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
+html,body{height:100dvh}
+nav{padding-bottom:max(0px,calc(env(safe-area-inset-bottom) - 8px))}
+[data-look] body::before{bottom:calc(60px + env(safe-area-inset-bottom))}
+#blatt{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+#meld{bottom:calc(92px + env(safe-area-inset-bottom))}
+#dunkel{cursor:pointer}#blatt{cursor:auto}
+input[type=date],input[type=time],input[type=datetime-local]{-webkit-appearance:none;appearance:none;text-align:left}
+input::-webkit-date-and-time-value{text-align:left}
+#einrichten{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;padding:calc(28px + env(safe-area-inset-top)) 22px calc(28px + env(safe-area-inset-bottom))}
+#einrichten>div{max-width:440px;margin:0 auto}
+#einrichten img{border-radius:20px;display:block;margin:0 auto 18px}
+#einrichten h1{font-size:24px;line-height:1.25;text-align:center}
+#einrichten ol{padding:0 0 0 26px;margin:22px 0}
+#einrichten li{margin:16px 0;font-size:18px;padding-left:6px}

@@ -57,10 +57,10 @@ function terminPlan() {
 function sTermine() {
   const j = Date.now(), k = D.term.filter(t => t.a >= j - STD).sort((a, b) => a.a - b.a), v = D.term.filter(t => t.a < j - STD).sort((a, b) => b.a - a.a).slice(0, 5);
   const z = t => `<button class="reihe" data-a="termB" data-v="${esc(t.id)}"><span class="kr sl">${ic('termin')}</span><span class="m"><b>${esc(t.n)}</b><span class="sub">${wann(t.a)}${t.ort ? '<br>' + esc(t.ort) : ''}</span></span></button>`;
-  return `<h2>Termine</h2><div class="box">${k.length ? k.map(z).join('') : '<p class="leer">Trag zum Beispiel den nächsten Termin beim Kinderarzt ein. Die App erinnert dich rechtzeitig.</p>'}</div>${kn('neuTerm', 'plus', 'Termin eintragen')}${v.length ? `<h2>Vorbei</h2><div class="box">${v.map(z).join('')}</div>` : ''}${kn('termine', 'termin', 'Empfohlene Vorsorge und Impfungen')}`;
+  return `<h2>Termine</h2><div class="box">${k.length ? k.map(z).join('') : `<p class="leer">Trag zum Beispiel den nächsten Termin beim Kinderarzt ein.${N ? ' Die App erinnert dich rechtzeitig.' : ''}</p>`}</div>${kn('neuTerm', 'plus', 'Termin eintragen')}${v.length ? `<h2>Vorbei</h2><div class="box">${v.map(z).join('')}</div>` : ''}${kn('termine', 'termin', 'Empfohlene Vorsorge und Impfungen')}`;
 }
 function fTerm(x) {
-  blatt(`<h3>${x ? 'Termin ändern' : 'Termin eintragen'}</h3>${x ? '' : vorschlag(['Kinderarzt', 'Impfung', 'Hebamme', 'Rückbildung', 'Babykurs'])}<label class="f">Was?<input id="nt" maxlength="60" autocomplete="off" value="${esc(x ? x.n : '')}"></label><label class="f">Wann?<input type="datetime-local" id="tz" value="${lokal(x ? x.a : slotZeit(plusTage(tagVon(Date.now()), 1), '10:00'))}"></label><label class="f">Wo? (freiwillig)<input id="to" maxlength="100" autocomplete="off" value="${esc(x ? x.ort : '')}"></label><label class="f">Erinnerung<select id="tv">${Object.entries(VOR).map(([a, b]) => `<option value="${a}" ${(x ? x.vor : 'b') === a ? 'selected' : ''}>${b}</option>`).join('')}</select></label>${fuss('okTerm', x)}`, {l:'term', x});
+  blatt(`<h3>${x ? 'Termin ändern' : 'Termin eintragen'}</h3>${x ? '' : vorschlag(['Kinderarzt', 'Impfung', 'Hebamme', 'Rückbildung', 'Babykurs'])}<label class="f">Was?<input id="nt" maxlength="60" autocomplete="off" value="${esc(x ? x.n : '')}"></label><label class="f">Wann?<input type="datetime-local" id="tz" value="${lokal(x ? x.a : slotZeit(plusTage(tagVon(Date.now()), 1), '10:00'))}"></label><label class="f">Wo? (freiwillig)<input id="to" maxlength="100" autocomplete="off" value="${esc(x ? x.ort : '')}"></label><label class="f" ${N ? '' : 'hidden'}>Erinnerung<select id="tv">${Object.entries(VOR).map(([a, b]) => `<option value="${a}" ${(x ? x.vor : 'b') === a ? 'selected' : ''}>${b}</option>`).join('')}</select></label>${fuss('okTerm', x)}`, {l:'term', x});
 }
 
 /* ---------- Notizen, Wachstum, Erste Male, Beikost ---------- */
@@ -80,24 +80,36 @@ function sKost() {
   return `<h2>Beikost${D.kost.length ? `: ${D.kost.length} probiert` : ''}</h2><div class="box">` + (D.kost.length ? [...D.kost].sort((a, b) => (b.v === 'r') - (a.v === 'r') || b.a - a.a).map(x => `<button class="reihe" data-a="kostB" data-v="${esc(x.id)}"><span class="kr es">${ic('loeffel')}</span><span class="m"><b>${esc(x.n)}</b><span class="sub">Zuerst am ${dat(x.a)}${x.txt ? '<br>' + esc(x.txt) : ''}</span></span><span class="st ${S[x.v]}">${VERTR[x.v]}</span></button>`).join('') : `<p class="leer">${alter().m < 4 ? 'Beikost ist frühestens mit 4 Monaten dran. Danach kannst du hier alles eintragen.' : 'Trag ein, was dein Baby schon probiert hat und wie es das vertragen hat.'}</p>`) + '</div>' + kn('neuKost', 'loeffel', 'Lebensmittel eintragen');
 }
 
-/* ---------- Fotos (Handy: eigene Datei je Bild, Browser: localStorage) ---------- */
+/* ---------- Fotos (Handy: eigene Datei je Bild, Browser: IndexedDB) ---------- */
 const FOTOS = new Map();
+const fotoDb = (art, fn) => new Promise((ok, nein) => {
+  const o = indexedDB.open('justbaby', 1);
+  o.onupgradeneeded = () => o.result.createObjectStore('fotos');
+  o.onerror = () => nein(o.error);
+  o.onsuccess = () => { const db = o.result, t = db.transaction('fotos', art), r = fn(t.objectStore('fotos')); t.oncomplete = () => { db.close(); ok(r && r.result); }; t.onabort = t.onerror = () => { db.close(); nein(t.error); }; };
+});
+const FOTOTEXT = d => /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(d) ? d : '';
+async function fotosLaden() {
+  if (N) return;
+  try { const k = await fotoDb('readonly', s => s.getAllKeys()), w = await fotoDb('readonly', s => s.getAll()); k.forEach((x, i) => FOTOS.set(x, FOTOTEXT(w[i]))); if (k.length && !B) zeigen(); } catch (e) {}
+}
 function foto(id, klein) {
+  if (!N) { if (!FOTOS.has(id)) { let d = ''; try { d = FOTOTEXT(localStorage.getItem('jb-foto-' + id) || ''); } catch (e) {} if (d) FOTOS.set(id, d); } return FOTOS.get(id) || ''; }
   const k = id + (klein ? 'k' : '');
   if (!FOTOS.has(k)) {
     let d = '';
-    try { d = N ? (kann('foto') ? N.foto(id, !!klein) : '') : localStorage.getItem('jb-foto-' + id) || ''; } catch (e) {}
-    FOTOS.set(k, /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(d) ? d : '');
+    try { d = kann('foto') ? N.foto(id, !!klein) : ''; } catch (e) {}
+    FOTOS.set(k, FOTOTEXT(d));
   }
   return FOTOS.get(k);
 }
 const fotoFeld = () => { const b = B.f && foto(B.f); return (b ? `<img class="gross" src="${b}" alt="Ausgewähltes Foto">` : '') + `<button class="big zw" data-a="fotoNeu">${b ? 'Anderes Foto' : 'Foto hinzufügen'}</button>${b ? '<button class="big zw" data-a="fotoWeg">Foto entfernen</button>' : ''}`; };
-window.babyFoto = (id, ok) => { if (!B || B.fNeu !== id) return; if (!ok) return feh('Das Foto konnte nicht geladen werden.'); FOTOS.delete(id); B.f = id; $('#fv').innerHTML = fotoFeld(); };
+window.babyFoto = (id, ok) => { if (!B || B.fNeu !== id) return; if (!ok) return feh('Das Foto konnte nicht geladen werden.'); if (N) FOTOS.delete(id); B.f = id; $('#fv').innerHTML = fotoFeld(); };
 async function fotoBrowser(id, datei) {
   try {
     const b = await createImageBitmap(datei), s = Math.min(1, 900 / Math.max(b.width, b.height)), c = document.createElement('canvas');
     c.width = Math.round(b.width * s); c.height = Math.round(b.height * s); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height);
-    localStorage.setItem('jb-foto-' + id, c.toDataURL('image/jpeg', .8)); babyFoto(id, true);
+    const d = c.toDataURL('image/jpeg', .8); await fotoDb('readwrite', s => s.put(d, id)); FOTOS.set(id, d); babyFoto(id, true);
   } catch (e) { babyFoto(id, false); }
 }
 // Löscht nur Bilder, die zu keinem Eintrag mehr gehören
@@ -106,6 +118,7 @@ function fotosAufraeumen() {
   try {
     if (kann('fotosAufraeumen')) N.fotosAufraeumen(JSON.stringify(da));
     else if (!N) Object.keys(localStorage).filter(k => k.startsWith('jb-foto-') && !da.includes(k.slice(8))).forEach(k => localStorage.removeItem(k));
+    if (!N) fotoDb('readwrite', s => { const q = s.getAllKeys(); q.onsuccess = () => q.result.filter(k => !da.includes(k)).forEach(k => s.delete(k)); }).catch(() => {});
   } catch (e) {}
 }
 

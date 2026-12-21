@@ -257,6 +257,7 @@ function thema() {
   document.documentElement.dataset.design = D.cfg.design;
   look(D.cfg.design, dk);
   if (N) N.thema(dk);
+  const tc = $('meta[name=theme-color]'); if (tc) tc.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
   if (kann('farbe')) N.farbe(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
 }
 const istDunkel = () => document.documentElement.dataset.theme === 'dark';
@@ -328,7 +329,7 @@ function heute() {
   o += zeile('flasche', 'es', 'Essen', e ? `${essenText(e)}, ${vor(e)}` : 'Tippen zum Eintragen', n.essen, 'neuE');
   o += zeile('windel', 'wi', 'Windel', w ? `${WK[w.k] || 'Gewechselt'}, ${vor(w)}` : 'Tippen zum Eintragen', n.windel, 'neuW');
   const f = alleMeds().filter(m => m.art === 'fest').map(m => [m, naechsteGabe(m)]).filter(x => x[1]).sort((a, b) => a[1] - b[1]);
-  if (!f.length) o += zeile('pille', 'me', 'Medikamente', D.meds.length ? 'Nichts Festes geplant' : 'Erinnerung einrichten', null, 'tab', 'data-v="medizin"');
+  if (!f.length) o += zeile('pille', 'me', 'Medikamente', D.meds.length ? 'Nichts Festes geplant' : N ? 'Erinnerung einrichten' : 'Tippen zum Einrichten', null, 'tab', 'data-v="medizin"');
   for (const [m, t] of f.slice(0, 3)) {
     const spaet = t < Date.now(), heut = t < plusTage(tagVon(Date.now()), 1);
     o += zeile('pille', 'me', esc(m.name), (m.ich ? 'Für dich' + (m.dosis ? ', ' + esc(m.dosis) : '') : esc(m.dosis || 'Medikament')) + (heut || spaet ? '' : ', ' + tagName(t)), t < Date.now() + 20 * STD ? t : null, 'gabe', `data-v="${esc(m.id)}" data-s="${t}"`);
@@ -492,7 +493,7 @@ function medListe(M, ich) {
     r += `<div class="reihe"><span class="z ${!e && t < j ? 'spaet' : ''}" style="min-width:52px;text-align:left">${uhr(t)}${t < h ? '<small>gestern</small>' : ''}</span><span class="m"><b>${esc(m.name)}</b><span class="sub">${esc(m.dosis)}</span></span>` +
       (e ? `<button class="st ${e.aus ? 't' : 'j'}" style="min-height:44px" data-a="bearb" data-v="${esc(e.id)}">${e.aus ? 'Ausgelassen' : (ich ? 'Genommen ' : 'Gegeben ') + uhr(e.a)}</button>` : `<button class="kn ${t < j + STD ? 'v' : ''}" data-a="gabe" data-v="${esc(m.id)}" data-s="${t}">${ich ? 'Nehmen' : 'Geben'}</button>`) + '</div>';
   }
-  o += (r || `<p class="leer">${M.length ? 'Heute steht nichts an.' : ich ? 'Nimmst du selbst etwas, zum Beispiel Eisen? Leg es hier an, dann erinnert dich die App.' : 'Leg ein Medikament an, zum Beispiel Vitamin D jeden Morgen um 8 Uhr. Die App erinnert dich dann.'}</p>`) + '</div>';
+  o += (r || `<p class="leer">${M.length ? 'Heute steht nichts an.' : ich ? 'Nimmst du selbst etwas, zum Beispiel Eisen? Leg es hier an' + (N ? ', dann erinnert dich die App.' : '.') : 'Leg ein Medikament an, zum Beispiel Vitamin D jeden Morgen um 8 Uhr.' + (N ? ' Die App erinnert dich dann.' : '')}</p>`) + '</div>';
   const b = M.filter(m => m.art === 'bedarf');
   if (b.length) o += '<h2>Bei Bedarf</h2><div class="box">' + b.map(m => {
     const ab = bedarfAb(m), n = gaben(m).filter(e => e.a > j - 24 * STD).length;
@@ -607,7 +608,7 @@ function fEinst() {
   const op = (id, v, auto) => `<select id="${id}" data-c="zahl"><option value="0">Automatisch nach Alter (${kurz(auto * MIN)})</option>${[60,90,120,150,180,210,240,270,300,360].map(x => `<option value="${x}" ${v === x ? 'selected' : ''}>${dauer(x * MIN)}</option>`).join('')}</select>`;
   blatt(`<h3>Einstellungen</h3><label class="f">Name<input id="eN" maxlength="40" value="${esc(D.baby.name)}"></label><label class="f">Geburtsdatum<input id="eG" type="date" max="${iso(Date.now())}" value="${esc(D.baby.geb)}"></label>${FEH}
   <button class="big" data-a="okB">Name und Datum speichern</button>${D.andere.length ? `<button class="big zw" data-a="kindWeg">${esc(D.baby.name)} entfernen</button>` : ''}
-  <h2>Erinnerungen</h2>${sw('rS', 'Schlaf', '10 Minuten vorher')}${sw('rE', 'Essen')}${sw('rW', 'Windel')}${sw('rM', 'Medikamente', 'Mit zweiter Erinnerung nach 30 Minuten')}${sw('still', 'Still-Timer', 'Auf der Startseite anzeigen')}${sw('ruhe', 'Nachtruhe', 'Keine Meldungen für Schlaf und Windel')}
+  <h2>Erinnerungen</h2>${N ? '' : '<p class="hin">Diese Version kann dich nicht erinnern. Was als Nächstes dran ist, siehst du auf der Startseite.</p>'}${N ? sw('rS', 'Schlaf', '10 Minuten vorher') + sw('rE', 'Essen') + sw('rW', 'Windel') + sw('rM', 'Medikamente', 'Mit zweiter Erinnerung nach 30 Minuten') : ''}${sw('still', 'Still-Timer', 'Auf der Startseite anzeigen')}${sw('ruhe', 'Nachtruhe', N ? 'Keine Meldungen für Schlaf und Windel' : 'Nachts keine nächste Schlafzeit anzeigen')}
   <div class="zwei" style="margin-top:12px"><label class="f">Nacht von<input id="von" type="time" data-c="zeit" value="${c.von}"></label><label class="f">bis<input id="bis" type="time" data-c="zeit" value="${c.bis}"></label></div>
   ${N ? '<button class="big zw" style="margin-top:14px" data-a="probe">Erinnerung testen</button>' : ''}
   <h2>Abstände</h2><label class="f">Zwischen den Mahlzeiten${op('essen', D.abst.essen, stufe(ESSEN, alter().m)[1])}</label><label class="f">Zwischen den Windeln${op('windel', D.abst.windel, stufe(WINDEL, alter().m)[1])}</label>
@@ -729,7 +730,7 @@ const TU = {
     if (alt) ml[ml.indexOf(alt)] = n; else ml.push(n);
     zu(); speichern(); melden('Gespeichert'); if (N && !N.darfMelden()) N.erlauben();
   },
-  medWeg: () => { const m = B.m; frage(`${m.name} löschen?`, 'Die App erinnert dich dann nicht mehr daran. Bisherige Einträge bleiben im Verlauf.', 'Löschen', () => { const k = m.ich ? D.ich : D; k.meds = k.meds.filter(x => x !== m); weg('med-' + m.id, m.ich); zu(); speichern(); }); },
+  medWeg: () => { const m = B.m; frage(`${m.name} löschen?`, (N ? 'Die App erinnert dich dann nicht mehr daran. ' : '') + 'Bisherige Einträge bleiben im Verlauf.', 'Löschen', () => { const k = m.ich ? D.ich : D; k.meds = k.meds.filter(x => x !== m); weg('med-' + m.id, m.ich); zu(); speichern(); }); },
   ja: () => B.fn(), rueck: () => { $('#meld').style.display = 'none'; const r = rueck; rueck = null; if (r) r(); },
   phase: v => { phase = +v; zeigen(); }, gruppe: v => { gruppe = v; zeigen(); },
   tag: v => { verTag = Math.max(0, verTag + +v); zeigen(); },
@@ -741,7 +742,9 @@ const TU = {
   export: () => {
     const t = JSON.stringify(D), n = 'JustBaby-' + iso(Date.now()) + '-' + uhr(Date.now()).replace(':', '') + '.json';
     if (N) return melden(N.sichern(n, t) ? 'Gespeichert unter Dokumente, JustBaby. Fotos sind nicht dabei' : 'Sichern hat nicht geklappt');
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t])); a.download = n; a.click();
+    const datei = new File([t], n, {type:'application/json'}), laden = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(datei); a.download = n; a.click(); };
+    if (navigator.maxTouchPoints && navigator.canShare && navigator.canShare({files:[datei]})) navigator.share({files:[datei]}).catch(e => { if (e.name !== 'AbortError') laden(); });
+    else laden();
   },
   importieren: () => { if (N) return N.oeffnen(); const i = document.createElement('input'); i.type = 'file'; i.onchange = async () => babyImport(await i.files[0].text()); i.click(); },
   alles: () => frage('Wirklich alles löschen?', 'Alle Kinder, Einträge, Medikamente und Erinnerungen verschwinden. Das lässt sich nicht rückgängig machen.', 'Alles löschen', () => { D = LEER(); $('#inhalt').innerHTML = ''; tab = 'heute'; seite = null; zu(); speichern(); fotosAufraeumen(); })
@@ -779,5 +782,6 @@ setInterval(() => { if (D.still && !B && $('#stU') && !document.hidden) { $('#st
 setInterval(() => { if (!B && D.baby && !document.hidden) zeigen(); }, 20000);
 Object.assign(TU, TU_MEHR);
 gabenHolen();
+fotosLaden();
 if (D.baby) { fotosAufraeumen(); speichern(); } else { zeigen(); planen(); } // Speichern übernimmt ältere Daten ins neue Format
 try { const v = localStorage.getItem('jb-version'); if (v && v !== VERSION && N) melden('JustBaby ist jetzt auf Version ' + VERSION); localStorage.setItem('jb-version', VERSION); } catch (e) {}

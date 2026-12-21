@@ -3,7 +3,7 @@ from pathlib import Path
 w = Path(__file__).resolve().parent
 a = w / 'app/src/main/assets'
 h = (a / 'index.html').read_text('utf-8')
-for f in ('wissen.js', 'mehr.js', 'app.js'):
+for f in ('wissen.js', 'mehr.js', 'spass.js', 'app.js'):
     j = (a / f).read_text('utf-8')
     t = f'<script src="{f}"></script>'
     assert '</script' not in j and h.count(t) == 1

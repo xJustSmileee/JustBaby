@@ -507,6 +507,7 @@ function medListe(M, ich) {
 const terminTag = x => x.d !== undefined ? plusTage(vonIso(D.baby.geb), x.d) : plusMonate(vonIso(D.baby.geb), x.m);
 const dran = () => { const h = tagVon(Date.now()); return TERMINE.filter(t => !D.done[t.id] && h >= terminTag(t.a) && h <= terminTag(t.b)); };
 function tipps() {
+  if (zuAlt()) return spassTipps();
   const {m} = alter(), g = vonIso(D.baby.geb), h = tagVon(Date.now());
   const akt = PHASEN.findIndex(p => m >= p.von && m < p.bis), i = phase ?? (akt < 0 ? PHASEN.length - 1 : akt), p = PHASEN[i];
   let o = `<button class="big zw" style="margin-top:8px" data-a="termine">${ic('termin')}Termine: Vorsorge und Impfungen</button><h2>Tipps nach Alter</h2><div class="chips">${PHASEN.map((x, k) => `<button data-a="phase" data-v="${k}" aria-pressed="${k === i}">${x.name}${k === akt ? ' (jetzt)' : ''}</button>`).join('')}</div>`;
@@ -728,7 +729,7 @@ const TU = {
   ja: () => B.fn(), rueck: () => { $('#meld').style.display = 'none'; const r = rueck; rueck = null; if (r) r(); },
   phase: v => { phase = +v; zeigen(); }, gruppe: v => { gruppe = v; zeigen(); },
   tag: v => { verTag = Math.max(0, verTag + +v); zeigen(); },
-  okB: () => { const n = $('#eN').value.trim(), g = $('#eG').value; if (!n || !istTag(g) || vonIso(g) > Date.now()) return feh('Bitte Name und ein gültiges Geburtsdatum angeben.'); D.baby = {name:n, geb:g}; speichern(); melden('Gespeichert'); },
+  okB: () => { const n = $('#eN').value.trim(), g = $('#eG').value; if (!n || !istTag(g) || vonIso(g) > Date.now()) return feh('Bitte Name und ein gültiges Geburtsdatum angeben.'); D.baby = {name:n, geb:g}; phase = null; speichern(); melden('Gespeichert'); },
   update: () => { melden('Ich schaue nach …'); N.updateSuchen(); },
   dunkel: () => { D.cfg.thema = istDunkel() ? 'hell' : 'dunkel'; speichern(); },
   erlauben: () => N && N.erlauben(),

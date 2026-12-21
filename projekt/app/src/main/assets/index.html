@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="2.2">
+<meta name="app-version" content="2.3">
 <meta name="app-native" content="1">
 <title>JustBaby</title>
 <style>
@@ -80,7 +80,6 @@ h2{font-size:18px;margin:26px 4px 10px}
 .tab th{color:var(--tx2);font-weight:600}
 .tab th:first-child,.tab td:first-child{text-align:left}
 .lauf{font-size:34px;font-weight:700;text-align:center;letter-spacing:-.02em}
-.motiv{display:block;width:100%;aspect-ratio:12/5;object-fit:cover;border-radius:20px;margin:0 0 10px}
 .design{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .design button{background:var(--fl2);border-radius:16px;padding:6px 6px 10px;font-weight:620;border:3px solid transparent}
 .design [aria-pressed=true]{border-color:var(--sl)}
@@ -119,6 +118,34 @@ label.f input,label.f select,label.f textarea{display:block;width:100%;min-heigh
 .leg i{display:inline-block;width:11px;height:11px;border-radius:3px;background:currentColor;margin-right:6px}
 .drei{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;padding:14px 6px}
 .drei b{display:block;font-size:21px}
+/* Komplette Looks: Hintergrund, Knöpfe und Symbole kommen aus bilder.js (siehe look() in mehr.js) */
+.sy{display:inline-block;width:32px;height:32px;background:center/contain no-repeat;flex:none;vertical-align:middle}
+[data-look] body::before{content:"";position:fixed;inset:0 0 60px;background:var(--hg) center bottom/cover no-repeat;z-index:-1}
+[data-look] :is(.box,.kach button,.hin,nav){background:var(--gl)}
+[data-look] .box,[data-look] .kach button,[data-look] .hin{border:2px solid var(--rand);border-radius:24px}
+[data-look=teddy] :is(.box,.kach button,.hin){border-style:dashed}
+[data-look=stern] :is(.box,.kach button,.hin){border-style:dotted;border-width:3px}
+[data-look] .in :is(h2,p.sub,.zurueck){background:var(--gl);border-radius:16px;padding:5px 14px;width:fit-content;max-width:100%}
+[data-look] .in :is(.box,.hin,.reihe) :is(p.sub){background:none;padding-left:0}
+[data-look] #kopf .li p,[data-look] #kopf .ib{background:var(--gl);border-radius:16px}
+[data-look] #kopf .li p{width:fit-content;padding:2px 12px}
+[data-look] #kopf .ib{border-radius:50%;margin-left:6px}
+[data-look] .dial{background:var(--gl);border-radius:50%}
+[data-look] .chips button{border:2px solid var(--rand)}
+[data-look] .big:not(.no){background:none;border:1px solid transparent;border-image:var(--k1) 0 75 fill/0 30px stretch;color:var(--k1t);text-shadow:var(--k1s);min-height:60px;padding:10px 30px;font-size:16px}
+[data-look] .big.zw{border-image-source:var(--k2);color:var(--k2t);text-shadow:var(--k2s)}
+[data-look] .kn:not(.zurueck){background:var(--k2) center/auto 190%;color:var(--k2t);text-shadow:var(--k2s);border-radius:22px;border:2px solid var(--rand)}
+[data-look] .kn.v{background-image:var(--k1);color:var(--k1t);text-shadow:var(--k1s)}
+[data-look] .kr{background:none}
+[data-look] .kr .sy{width:44px;height:44px}
+[data-look] .kach .sy{width:52px;height:52px;margin-bottom:4px}
+[data-look] #kinder .chips .sy{width:22px;height:22px;margin-left:4px}
+[data-look] nav button .sy{opacity:.75;transition:transform .15s}
+[data-look] nav button[aria-current] .sy{opacity:1;transform:scale(1.2)}
+[data-look] .sch{width:56px;height:32px;border-radius:16px}
+[data-look] .sch::after{width:32px;height:32px;top:0;left:0;background:var(--sch) center/contain no-repeat;border-radius:0}
+[data-look] .sch:checked::after{left:24px}
+[data-look] #blatt{border-top:4px solid var(--sl)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>

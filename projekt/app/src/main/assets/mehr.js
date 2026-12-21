@@ -223,7 +223,26 @@ window.babySicher = ok => { melden(ok ? 'Sicherung gespeichert' : 'Sichern hat n
 
 /* ---------- Designs ---------- */
 const DESIGNS = {normal:'Schlicht', mond:'Mond', teddy:'Teddybär', stern:'Sterne', baby:'Baby'};
-const motiv = () => BILDER[D.cfg.design] ? `<img class="motiv" src="${BILDER[D.cfg.design]}" alt="">` : '';
+// Symbol der App -> Bild im Look
+const SYMBOL = {mond:'schlaf', flasche:'flasche', windel:'windel', pille:'medizin', sonne:'sonne', buch:'buch', verlauf:'diagramm', herz:'herz', termin:'kalender', thermo:'fieber', zahn:'zahn', loeffel:'brei', stift:'notiz', waage:'waage', liste:'liste', kacheln:'mehr'};
+// Schriftfarbe auf den gemalten Knöpfen: [Hauptknopf, Schatten, Nebenknopf, Schatten]
+const KNOPFTEXT = {
+  teddy:['#fff', '0 1px 3px #3a1505,0 0 6px #3a1505', '#3a2010', 'none'],
+  mond:['#1b1f4a', 'none', '#fff8dc', '0 1px 3px #060a24'],
+  stern:['#3a2400', 'none', '#fff', '0 1px 3px #1b0d3a,0 0 5px #1b0d3a'],
+  baby:['#5a1230', 'none', '#5a1230', 'none']
+};
+let lookAn = '';
+function look(d, dk) {
+  const l = LOOK[d], k = d + dk, w = document.documentElement;
+  if (k === lookAn) return;
+  lookAn = k;
+  let s = $('#look'); if (!s) { s = document.createElement('style'); s.id = 'look'; document.head.append(s); }
+  if (!l) { delete w.dataset.look; s.textContent = ''; return; }
+  const u = n => `url(data:image/webp;base64,${l[n] || LOOK.alle[n]})`, t = KNOPFTEXT[d], bg = getComputedStyle(w), fl = bg.getPropertyValue('--fl').trim();
+  w.dataset.look = d;
+  s.textContent = `:root{--hg:${u(dk ? 'dunkel' : 'hell')};--gl:${fl}e6;--rand:${bg.getPropertyValue('--li').trim()};--k1:${u('knopf')};--k2:${u('knopf2')};--sch:${u('schlaf')};--k1t:${t[0]};--k1s:${t[1]};--k2t:${t[2]};--k2s:${t[3]}}` + Object.values(SYMBOL).map(n => `.sy-${n}{background-image:${u(n)}}`).join('');
+}
 const designWahl = () => `<p class="sub" style="margin:0 0 8px">Design</p><div class="design">${Object.entries(DESIGNS).map(([k, n]) => `<button data-a="design" data-v="${k}" aria-pressed="${k === D.cfg.design}">${BILDER[k] ? `<img src="${BILDER[k]}" alt="">` : '<i style="background:linear-gradient(135deg,#4353bd 50%,#12162a 50%)"></i>'}${n}</button>`).join('')}</div>`;
 
 const TU_MEHR = {

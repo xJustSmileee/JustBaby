@@ -26,7 +26,7 @@ const PFAD = {
  thermo:'<path d="M14 14V5a2 2 0 0 0-4 0v9a4 4 0 1 0 4 0zM12 9v8"/>',
  plus:'<path d="M12 5v14M5 12h14"/>', haken:'<path d="M5 13l4 4L19 7"/>'
 };
-const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${PFAD[n]}</svg>`;
+const ic = n => LOOK[D.cfg.design] && SYMBOL[n] ? `<span class="i sy sy-${SYMBOL[n]}" aria-hidden="true"></span>` : `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${PFAD[n]}</svg>`;
 
 /* ---------- Daten ---------- */
 // Das gewählte Kind liegt direkt in D (gleiches Format wie früher), weitere Kinder in D.andere.
@@ -255,6 +255,7 @@ function thema() {
   const dk = D.cfg.thema === 'dunkel' || (D.cfg.thema === 'auto' && matchMedia('(prefers-color-scheme:dark)').matches);
   document.documentElement.dataset.theme = dk ? 'dark' : 'light';
   document.documentElement.dataset.design = D.cfg.design;
+  look(D.cfg.design, dk);
   if (N) N.thema(dk);
   if (kann('farbe')) N.farbe(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
 }
@@ -318,7 +319,7 @@ function heute() {
   const n = naechste(), s = laeuft(), e = letzte('e'), w = letzte('w');
   let o = '';
   if (N && !N.darfMelden()) o += `<div class="hin"><b>Erinnerungen sind aus</b><br>Ohne deine Erlaubnis kann dich die App nicht an Essen oder Medikamente erinnern.<br><button class="kn" style="margin-top:10px;background:var(--fl)" data-a="erlauben">Erlauben</button></div>`;
-  o += motiv() + uhrbild(n);
+  o += uhrbild(n);
   o += `<button class="big" style="margin-top:6px" data-a="${s ? 'wach' : 'schlaf'}">${ic(s ? 'sonne' : 'mond')}${s ? 'Ist aufgewacht' : 'Schläft jetzt ein'}</button>`;
   const fw = letzte('f'), rat = fw && Date.now() - fw.a < 12 * STD ? fieberRat(fw) : null;
   if (rat && rat.stufe === 'n') o += `<div class="hin alarm"><b class="spaet">${grad(fw.c)}, gemessen ${vor(fw)}</b><br>${rat.text}</div>`;
@@ -513,7 +514,7 @@ function tipps() {
   if (zuAlt()) return spassTipps();
   const {m} = alter(), g = vonIso(D.baby.geb), h = tagVon(Date.now());
   const akt = PHASEN.findIndex(p => m >= p.von && m < p.bis), i = phase ?? (akt < 0 ? PHASEN.length - 1 : akt), p = PHASEN[i];
-  let o = `<button class="big zw" style="margin-top:8px" data-a="termine">${ic('termin')}Termine: Vorsorge und Impfungen</button><h2>Tipps nach Alter</h2><div class="chips">${PHASEN.map((x, k) => `<button data-a="phase" data-v="${k}" aria-pressed="${k === i}">${x.name}${k === akt ? ' (jetzt)' : ''}</button>`).join('')}</div>`;
+  let o = `<button class="big zw" style="margin-top:8px" data-a="termine">${ic('termin')}Termine und Impfungen</button><h2>Tipps nach Alter</h2><div class="chips">${PHASEN.map((x, k) => `<button data-a="phase" data-v="${k}" aria-pressed="${k === i}">${x.name}${k === akt ? ' (jetzt)' : ''}</button>`).join('')}</div>`;
   const w = stufe(WACH, p.von);
   o += `<div class="box"><div class="reihe"><span class="kr sl">${ic('mond')}</span><span class="m"><b>${stufe(BEDARF, p.von)[1]} Schlaf am Tag</b><span class="sub">Zwischendurch meist ${dauer(w[1] * MIN)} bis ${dauer(w[2] * MIN)} wach</span></span></div>${p.tipps.map(([a, b, z]) => `<div class="reihe"><span class="m"><b>${a}</b>${b}${z ? '<br><button class="kn" style="margin-top:10px" data-a="termine">Termine ansehen</button>' : ''}</span></div>`).join('')}</div>`;
   const wm = phase === null ? m : i === akt ? m : p.von, T = {j:'Ja', t:'Mit Vorsicht', n:'Nein'};
@@ -523,7 +524,7 @@ function tipps() {
     const wann = nx && nx[0] <= 48 ? `<br><span class="sub">${nx[1] === 'n' ? 'Nicht mehr' : nx[1] === 't' ? 'Mit Vorsicht' : 'Erlaubt'} ab ${dat(plusMonate(g, nx[0]), 1)} (${wort(nx[0], 'Monat', 'Monate')})</span>` : '';
     return `<div class="reihe" style="align-items:flex-start"><span class="m"><b>${d.n}</b>${s[2]}${wann}</span><span class="st ${s[1]}">${T[s[1]]}</span></div>`;
   }).join('') + '</div>';
-  o += '<h2 id="termine">Termine: Vorsorge und Impfungen</h2><div class="box">' + TERMINE.map(t => {
+  o += '<h2 id="termine">Termine und Impfungen</h2><div class="box">' + TERMINE.map(t => {
     const a = terminTag(t.a), b = terminTag(t.b), ok = D.done[t.id], jetzt = !ok && h >= a && h <= b, zu = !ok && h > b;
     return `<label class="reihe"><span class="m"><b>${t.n}</b><span class="sub">${t.k}, ${dat(a)} bis ${dat(b, 1)}<br>${t.t}</span>${jetzt ? '<br><span class="st t">Jetzt dran</span>' : zu ? '<br><span class="st n">Zeitraum vorbei, bitte in der Praxis fragen</span>' : ''}</span><input type="checkbox" class="sch" data-c="done" data-v="${t.id}" ${ok ? 'checked' : ''} aria-label="${t.n} erledigt"></label>`;
   }).join('') + '</div>';

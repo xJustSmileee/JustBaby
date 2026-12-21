@@ -1,0 +1,8 @@
+.claude/
+*.apk
+*.jks
+keystore.properties
+build/
+.gradle/
+.kotlin/
+local.properties

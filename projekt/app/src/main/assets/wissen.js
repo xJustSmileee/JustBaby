@@ -22,7 +22,7 @@ const PHASEN = [
   ['Schlaf','Leg es hin, sobald es gähnt, wegschaut oder sich die Augen reibt. Übermüdet schläft es schwerer ein.']]},
  {von:2,bis:3,name:'2 Monate',tipps:[
   ['Entwicklung','Dein Baby gurrt und schaut dir nach. Erzähl ihm, was du gerade machst.'],
-  ['Gesundheit','Jetzt stehen die ersten großen Impfungen an. Den Zeitplan findest du unter „Termine“.'],
+  ['Gesundheit','Jetzt stehen die ersten großen Impfungen an.','termine'],
   ['Spielen','Langsam bewegte Tücher oder ein Mobile außer Reichweite reichen völlig aus.'],
   ['Schlaf','Ein kleines, immer gleiches Abendritual lohnt sich schon: wickeln, Schlafsack, Lied.']]},
  {von:3,bis:4,name:'3 Monate',tipps:[

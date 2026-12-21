@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="1.4">
+<meta name="app-version" content="1.5">
 <meta name="app-native" content="1">
 <title>JustBaby</title>
 <style>
@@ -113,7 +113,7 @@ const PHASEN = [
   ['Schlaf','Leg es hin, sobald es gähnt, wegschaut oder sich die Augen reibt. Übermüdet schläft es schwerer ein.']]},
  {von:2,bis:3,name:'2 Monate',tipps:[
   ['Entwicklung','Dein Baby gurrt und schaut dir nach. Erzähl ihm, was du gerade machst.'],
-  ['Gesundheit','Jetzt stehen die ersten großen Impfungen an. Den Zeitplan findest du unter „Termine“.'],
+  ['Gesundheit','Jetzt stehen die ersten großen Impfungen an.','termine'],
   ['Spielen','Langsam bewegte Tücher oder ein Mobile außer Reichweite reichen völlig aus.'],
   ['Schlaf','Ein kleines, immer gleiches Abendritual lohnt sich schon: wickeln, Schlafsack, Lied.']]},
  {von:3,bis:4,name:'3 Monate',tipps:[
@@ -234,6 +234,7 @@ const PFAD = {
  buch:'<path d="M12 6c-2-1.500-5-2-9-2v14c4 0 7 .5 9 2 2-1.500 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14"/>',
  verlauf:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
  rad:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+ termin:'<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/>',
  plus:'<path d="M12 5v14M5 12h14"/>', haken:'<path d="M5 13l4 4L19 7"/>'
 };
 const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${PFAD[n]}</svg>`;
@@ -492,6 +493,8 @@ function heute() {
     const spaet = t < Date.now(), heut = t < plusTage(tagVon(Date.now()), 1);
     o += zeile('pille', 'me', esc(m.name), esc(m.dosis || 'Medikament') + (heut || spaet ? '' : ', ' + tagName(t)), t < Date.now() + 20 * STD ? t : null, 'gabe', `data-v="${esc(m.id)}" data-s="${t}"`);
   }
+  const td = dran();
+  if (td.length) o += zeile('termin', 'sl', td.length > 1 ? td.length + ' Termine sind dran' : td[0].k + ' ist dran', td.map(t => `${t.k === 'Impfung' ? 'Impfung ' : ''}${t.n} bis ${dat(terminTag(t.b))}`).join('<br>'), null, 'termine');
   o += '</div>';
   const gw = n.gw, min = t => { const d = new Date(t); return d.getHours() * 60 + d.getMinutes(); }, jm = min(Date.now());
   const nah = n.schlaf ? gw.zeiten.filter(x => abst(x.u, min(n.schlaf)) <= 75).sort((a, b) => abst(a.u, min(n.schlaf)) - abst(b.u, min(n.schlaf)))[0] : null;
@@ -537,12 +540,14 @@ function medizin() {
   o += `<button class="big" style="margin-top:14px" data-a="med">${ic('plus')}Medikament anlegen</button>`;
   return o + '<p class="hin">Dosis und Abstände stehen auf dem Rezept oder im Beipackzettel. Hast du eine Gabe vergessen, gib nie die doppelte Menge, sondern frag in Apotheke oder Praxis.<br><br>Notfall: <b>112</b>. Giftnotruf (Berlin): <b>030 19240</b>. Ärztlicher Bereitschaftsdienst: <b>116 117</b>.</p>';
 }
+const terminTag = x => x.d !== undefined ? plusTage(vonIso(D.baby.geb), x.d) : plusMonate(vonIso(D.baby.geb), x.m);
+const dran = () => { const h = tagVon(Date.now()); return TERMINE.filter(t => !D.done[t.id] && h >= terminTag(t.a) && h <= terminTag(t.b)); };
 function tipps() {
   const {m} = alter(), g = vonIso(D.baby.geb), h = tagVon(Date.now());
   const akt = PHASEN.findIndex(p => m >= p.von && m < p.bis), i = phase ?? (akt < 0 ? PHASEN.length - 1 : akt), p = PHASEN[i];
-  let o = `<h2 style="margin-top:8px">Tipps nach Alter</h2><div class="chips">${PHASEN.map((x, k) => `<button data-a="phase" data-v="${k}" aria-pressed="${k === i}">${x.name}${k === akt ? ' (jetzt)' : ''}</button>`).join('')}</div>`;
+  let o = `<button class="big zw" style="margin-top:8px" data-a="termine">${ic('termin')}Termine: Vorsorge und Impfungen</button><h2>Tipps nach Alter</h2><div class="chips">${PHASEN.map((x, k) => `<button data-a="phase" data-v="${k}" aria-pressed="${k === i}">${x.name}${k === akt ? ' (jetzt)' : ''}</button>`).join('')}</div>`;
   const w = stufe(WACH, p.von);
-  o += `<div class="box"><div class="reihe"><span class="kr sl">${ic('mond')}</span><span class="m"><b>${stufe(BEDARF, p.von)[1]} Schlaf am Tag</b><span class="sub">Zwischendurch meist ${dauer(w[1] * MIN)} bis ${dauer(w[2] * MIN)} wach</span></span></div>${p.tipps.map(([a, b]) => `<div class="reihe"><span class="m"><b>${a}</b>${b}</span></div>`).join('')}</div>`;
+  o += `<div class="box"><div class="reihe"><span class="kr sl">${ic('mond')}</span><span class="m"><b>${stufe(BEDARF, p.von)[1]} Schlaf am Tag</b><span class="sub">Zwischendurch meist ${dauer(w[1] * MIN)} bis ${dauer(w[2] * MIN)} wach</span></span></div>${p.tipps.map(([a, b, z]) => `<div class="reihe"><span class="m"><b>${a}</b>${b}${z ? '<br><button class="kn" style="margin-top:10px" data-a="termine">Termine ansehen</button>' : ''}</span></div>`).join('')}</div>`;
   const wm = phase === null ? m : i === akt ? m : p.von, T = {j:'Ja', t:'Mit Vorsicht', n:'Nein'};
   o += `<h2>Was darf ${esc(D.baby.name)} ${phase === null || i === akt ? 'jetzt' : 'mit ' + wm + ' Monaten'}?</h2><div class="chips">${['Alle', 'Essen', 'Schlafen', 'Alltag', 'Gesundheit'].map(x => `<button data-a="gruppe" data-v="${x}" aria-pressed="${x === gruppe}">${x}</button>`).join('')}</div><div class="box">`;
   o += DARF.filter(d => gruppe === 'Alle' || d.g === gruppe).map(d => {
@@ -550,9 +555,8 @@ function tipps() {
     const wann = nx && nx[0] <= 48 ? `<br><span class="sub">${nx[1] === 'n' ? 'Nicht mehr' : nx[1] === 't' ? 'Mit Vorsicht' : 'Erlaubt'} ab ${dat(plusMonate(g, nx[0]), 1)} (${wort(nx[0], 'Monat', 'Monate')})</span>` : '';
     return `<div class="reihe" style="align-items:flex-start"><span class="m"><b>${d.n}</b>${s[2]}${wann}</span><span class="st ${s[1]}">${T[s[1]]}</span></div>`;
   }).join('') + '</div>';
-  const tz = x => x.d !== undefined ? plusTage(g, x.d) : plusMonate(g, x.m);
-  o += '<h2>Termine: Vorsorge und Impfungen</h2><div class="box">' + TERMINE.map(t => {
-    const a = tz(t.a), b = tz(t.b), ok = D.done[t.id], jetzt = !ok && h >= a && h <= b, zu = !ok && h > b;
+  o += '<h2 id="termine">Termine: Vorsorge und Impfungen</h2><div class="box">' + TERMINE.map(t => {
+    const a = terminTag(t.a), b = terminTag(t.b), ok = D.done[t.id], jetzt = !ok && h >= a && h <= b, zu = !ok && h > b;
     return `<label class="reihe"><span class="m"><b>${t.n}</b><span class="sub">${t.k}, ${dat(a)} bis ${dat(b, 1)}<br>${t.t}</span>${jetzt ? '<br><span class="st t">Jetzt dran</span>' : zu ? '<br><span class="st n">Zeitraum vorbei, bitte in der Praxis fragen</span>' : ''}</span><input type="checkbox" class="sch" data-c="done" data-v="${t.id}" ${ok ? 'checked' : ''} aria-label="${t.n} erledigt"></label>`;
   }).join('') + '</div>';
   return o + '<p class="hin">Jedes Baby hat sein eigenes Tempo. Die Angaben sind allgemeine Empfehlungen für Deutschland (Stand 2026) und ersetzen keinen ärztlichen Rat. Kam dein Baby zu früh, frag in der Praxis, welches Alter für euch gilt.</p>';
@@ -645,6 +649,7 @@ const TU = {
   los: () => { const n = $('#oName').value.trim(), g = $('#oGeb').value; if (!n) return feh('Bitte gib einen Namen ein.'); if (!istTag(g)) return feh('Bitte gib das Geburtsdatum ein.'); if (vonIso(g) > Date.now()) return feh('Das Geburtsdatum liegt in der Zukunft.'); D.baby = {name:n, geb:g}; speichern(); if (N) N.erlauben(); },
   schlaf: () => { weg('schlaf'); dazu({t:'s', a:Date.now(), b:null}, 'Schlaf gestartet'); },
   wach: () => { const s = laeuft(); if (!s) return; s.b = Math.max(Date.now(), s.a + 1000); speichern(); melden('Aufgewacht eingetragen', () => { if (!laeuft()) { s.b = null; speichern(); } }); },
+  termine: () => { TU.tab('tipps'); $('#termine').scrollIntoView(); },
   neuE: () => fEssen(), neuW: () => fWindel(), nachS: () => fSchlaf(), einst: fEinst, zu,
   bearb: v => { const e = D.ev.find(x => x.id === v); if (e) ({s:fSchlaf, e:fEssen, w:fWindel, m:fMedEv})[e.t](e); },
   wahl: (v, b) => { B.k = v; b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); if ($('#mlF')) $('#mlF').hidden = v !== 'fl'; if ($('#fest')) { $('#fest').hidden = v !== 'fest'; $('#bedarf').hidden = v !== 'bedarf'; } },

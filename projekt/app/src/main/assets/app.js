@@ -240,21 +240,22 @@ function thema() {
 }
 const istDunkel = () => document.documentElement.dataset.theme === 'dark';
 const themaKnopf = () => `<button class="ib" data-a="dunkel" aria-label="${istDunkel() ? 'Helle Ansicht einschalten' : 'Dunkle Ansicht einschalten'}">${ic(istDunkel() ? 'sonne' : 'mond')}</button>`;
+// Was ein gerade nicht gewähltes Kind macht: [Symbol, Text zum Vorlesen]
+const tut = k => k.kid === D.kid ? ['', ''] : k.still ? [ic('flasche'), ', trinkt gerade'] : k.ev.some(e => e.t === 's' && !e.b) ? [ic('mond'), ', schläft gerade'] : ['', ''];
+let sichtbar = '';
 function zeigen() {
   thema();
   if (!D.baby) return start();
-  $('#kopf').innerHTML = `<div><h1>${esc(D.baby.name)}</h1><p>${alterText()}</p></div><div style="display:flex">${themaKnopf()}<button class="ib" data-a="einst" aria-label="Einstellungen">${ic('rad')}</button></div>`;
-  const ki = kinder();
-  $('#kinder').hidden = ki.length < 2;
-  $('#kinder').innerHTML = ki.length < 2 ? '' : `<div class="chips" style="margin-top:0">${ki.map(k => `<button data-a="wechsel" data-v="${k.kid}" aria-pressed="${k.kid === D.kid}">${esc(k.baby.name)}${k.still ? ' (trinkt)' : k.ev.some(e => e.t === 's' && !e.b) ? ' (schläft)' : ''}</button>`).join('')}</div>`;
+  $('#kopf').innerHTML = `<div class="li"><div id="kinder"><div class="chips">${kinder().map(k => `<button data-a="wechsel" data-v="${k.kid}" aria-pressed="${k.kid === D.kid}" aria-label="${esc(k.baby.name)}${tut(k)[1]}">${esc(k.baby.name)}${tut(k)[0]}</button>`).join('')}</div><button class="plus" data-a="neuKind" aria-label="Weiteres Kind anlegen">${ic('plus')}</button></div><p>${alterText()}</p></div><div style="display:flex">${themaKnopf()}<button class="ib" data-a="einst" aria-label="Einstellungen">${ic('rad')}</button></div>`;
   $('#nav').hidden = false;
   $('#nav div').innerHTML = TABS.map(([k, n, i]) => `<button data-a="tab" data-v="${k}" ${k === tab ? 'aria-current="page"' : ''}>${ic(i)}${n}</button>`).join('');
   const cl = [...document.querySelectorAll('.chips')].map(c => c.scrollLeft);
   $('#inhalt').innerHTML = {heute, medizin, tipps, verlauf, baby}[tab]();
   document.querySelectorAll('.chips').forEach((c, i) => { if (cl[i] !== undefined) c.scrollLeft = cl[i]; });
+  if (sichtbar !== D.kid) { sichtbar = D.kid; $('#kinder [aria-pressed=true]').scrollIntoView({block:'nearest', inline:'nearest'}); }
 }
 function start() {
-  $('#nav').hidden = $('#kinder').hidden = true; $('#nav div').innerHTML = '';
+  $('#nav').hidden = true; $('#nav div').innerHTML = '';
   $('#kopf').innerHTML = '<div><h1>Willkommen bei JustBaby</h1></div>' + themaKnopf();
   if ($('#oName')) return;
   $('#inhalt').innerHTML = `<p style="margin:6px 4px 14px">Trag kurz ein, um wen es geht. Das Alter zählt danach von selbst weiter.</p>
@@ -423,7 +424,7 @@ function baby() {
   o += '<h2>Erste Male</h2><div class="box">' + (D.male.length ? D.male.map(x => `<button class="reihe" data-a="maleB" data-v="${esc(x.id)}"><span class="kr me">${ic('herz')}</span><span class="m"><b>${esc(x.n)}</b><span class="sub">${dat(x.a, 1)}, ${alterAm(x.a)}</span></span></button>`).join('') : '<p class="leer">Halte fest, wann dein Baby etwas zum ersten Mal gemacht hat.</p>') + '</div>' + kn('neuMale', 'herz', 'Erstes Mal eintragen');
   const S = {g:'j', n:'t', u:'t', r:'n'};
   o += `<h2>Beikost${D.kost.length ? `: ${D.kost.length} probiert` : ''}</h2><div class="box">` + (D.kost.length ? [...D.kost].sort((a, b) => (b.v === 'r') - (a.v === 'r') || b.a - a.a).map(x => `<button class="reihe" data-a="kostB" data-v="${esc(x.id)}"><span class="kr es">${ic('loeffel')}</span><span class="m"><b>${esc(x.n)}</b><span class="sub">Zuerst am ${dat(x.a)}${x.txt ? '<br>' + esc(x.txt) : ''}</span></span><span class="st ${S[x.v]}">${VERTR[x.v]}</span></button>`).join('') : `<p class="leer">${alter().m < 4 ? 'Beikost ist frühestens mit 4 Monaten dran. Danach kannst du hier alles eintragen.' : 'Trag ein, was dein Baby schon probiert hat und wie es das vertragen hat.'}</p>`) + '</div>' + kn('neuKost', 'loeffel', 'Lebensmittel eintragen');
-  return o + kn('neuKind', 'plus', 'Weiteres Kind anlegen');
+  return o;
 }
 const tagFeld = (l, t) => `<label class="f">${l}<input type="date" id="da" min="${esc(D.baby.geb)}" max="${iso(Date.now())}" value="${iso(t || Date.now())}"></label>`;
 const leseTag = () => { const v = $('#da').value; if (!istTag(v)) return [0, 'Bitte gib ein Datum an.']; const t = vonIso(v); return [t, t > Date.now() ? 'Das Datum liegt in der Zukunft.' : t < vonIso(D.baby.geb) ? 'Das Datum liegt vor der Geburt.' : '']; };
@@ -542,8 +543,8 @@ function verlauf() {
 
 /* ---------- Fenster ---------- */
 let B = null, vorher = null;
-function blatt(html, daten) { B = daten || {}; vorher = vorher || document.activeElement; $('#blatt').innerHTML = html; $('#blatt').scrollTop = 0; $('#dunkel').classList.add('auf'); for (const x of ['#haupt', '#kopf', '#kinder', '#nav']) $(x).inert = true; }
-function zu() { B = null; $('#dunkel').classList.remove('auf'); $('#blatt').innerHTML = ''; for (const x of ['#haupt', '#kopf', '#kinder', '#nav']) $(x).inert = false; if (vorher && vorher.isConnected) vorher.focus({preventScroll:true}); vorher = null; if (D.baby) zeigen(); }
+function blatt(html, daten) { B = daten || {}; vorher = vorher || document.activeElement; $('#blatt').innerHTML = html; $('#blatt').scrollTop = 0; $('#dunkel').classList.add('auf'); for (const x of ['#haupt', '#kopf', '#nav']) $(x).inert = true; }
+function zu() { B = null; $('#dunkel').classList.remove('auf'); $('#blatt').innerHTML = ''; for (const x of ['#haupt', '#kopf', '#nav']) $(x).inert = false; if (vorher && vorher.isConnected) vorher.focus({preventScroll:true}); vorher = null; if (D.baby) zeigen(); }
 const feh = t => { $('#feh').textContent = t; };
 const FEH = '<p class="feh" id="feh" role="alert"></p>', AB = '<button class="big zw" data-a="zu">Abbrechen</button>';
 let mt, rueck;
@@ -593,7 +594,7 @@ function fEinst() {
   const c = D.cfg, w = wachzeit(), sw = (k, t, s) => `<label class="reihe"><span class="m"><b>${t}</b>${s ? `<span class="sub">${s}</span>` : ''}</span><input type="checkbox" class="sch" data-c="cfg" data-v="${k}" ${c[k] ? 'checked' : ''}></label>`;
   const op = (id, v, auto) => `<select id="${id}" data-c="zahl"><option value="0">Automatisch nach Alter (${kurz(auto * MIN)})</option>${[60,90,120,150,180,210,240,270,300,360].map(x => `<option value="${x}" ${v === x ? 'selected' : ''}>${dauer(x * MIN)}</option>`).join('')}</select>`;
   blatt(`<h3>Einstellungen</h3><label class="f">Name<input id="eN" maxlength="40" value="${esc(D.baby.name)}"></label><label class="f">Geburtsdatum<input id="eG" type="date" max="${iso(Date.now())}" value="${esc(D.baby.geb)}"></label>${FEH}
-  <button class="big" data-a="okB">Name und Datum speichern</button><button class="big zw" data-a="neuKind">Weiteres Kind anlegen</button>${D.andere.length ? `<button class="big zw" data-a="kindWeg">${esc(D.baby.name)} entfernen</button>` : ''}
+  <button class="big" data-a="okB">Name und Datum speichern</button>${D.andere.length ? `<button class="big zw" data-a="kindWeg">${esc(D.baby.name)} entfernen</button>` : ''}
   <h2>Erinnerungen</h2>${sw('rS', 'Schlaf', '10 Minuten vorher')}${sw('rE', 'Essen')}${sw('rW', 'Windel')}${sw('rM', 'Medikamente', 'Mit zweiter Erinnerung nach 30 Minuten')}${sw('still', 'Still-Timer', 'Auf der Startseite anzeigen')}${sw('ruhe', 'Nachtruhe', 'Keine Meldungen für Schlaf und Windel')}
   <div class="zwei" style="margin-top:12px"><label class="f">Nacht von<input id="von" type="time" data-c="zeit" value="${c.von}"></label><label class="f">bis<input id="bis" type="time" data-c="zeit" value="${c.bis}"></label></div>
   ${N ? '<button class="big zw" style="margin-top:14px" data-a="probe">Erinnerung testen</button>' : ''}

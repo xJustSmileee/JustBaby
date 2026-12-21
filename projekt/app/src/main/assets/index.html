@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="1.7">
+<meta name="app-version" content="1.8">
 <meta name="app-native" content="1">
 <title>JustBaby</title>
 <style>
@@ -26,8 +26,15 @@ main{flex:1;overflow-y:auto;overscroll-behavior:contain}
 .in{max-width:560px;margin:0 auto;padding:8px 16px 28px}
 nav{display:flex;background:var(--fl);border-top:1px solid var(--li)}
 nav div{display:flex;max-width:560px;width:100%;margin:0 auto}
-#kinder{max-width:560px;width:100%;margin:0 auto;padding:6px 16px 0;flex:none}
-#kinder .chips{margin-bottom:4px}
+#kinder{display:flex;align-items:center;gap:8px}
+#kinder .chips{margin:0;padding:3px;min-width:0}
+#kinder .chips{gap:6px}
+#kinder .chips svg{width:17px;height:17px;vertical-align:-3px;margin-left:5px;color:var(--sl)}
+#kinder .chips button{max-width:170px;padding:8px 13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:620}
+#kinder .chips [aria-pressed=true]{font-size:18px}
+#kinder .plus{width:44px;height:44px;border-radius:50%;background:var(--fl2);display:grid;place-items:center;flex:none}
+#kopf .li{flex:1;min-width:0}
+#kopf .li p{margin:4px 6px 0}
 nav button{flex:1;min-width:0;padding:8px 0 10px;display:grid;justify-items:center;gap:2px;font-size:13px;color:var(--tx2)}
 nav button[aria-current]{color:var(--sl);font-weight:650}
 h2{font-size:18px;margin:26px 4px 10px}
@@ -93,7 +100,6 @@ label.f input,label.f select,label.f textarea{display:block;width:100%;min-heigh
 </head>
 <body>
 <header id="kopf"></header>
-<div id="kinder" hidden></div>
 <main id="haupt"><div class="in" id="inhalt"></div></main>
 <nav id="nav" aria-label="Bereiche"><div></div></nav>
 <div id="dunkel"><div id="blatt" role="dialog" aria-modal="true"></div></div>
